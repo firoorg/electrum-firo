@@ -109,7 +109,7 @@ class TestTransaction(ElectrumTestCase):
         self.assertEqual('3140eb24b43386f35ba69e3875eb6c93130ac66201d01c58f598defc949a5c2a:0', tx.inputs()[0].prevout.to_str())
         self.assertEqual(1, len(tx.outputs()))
         self.assertEqual(bfh('76a914230ac37834073a42146f11ef8414ae929feaafc388ac'), tx.outputs()[0].scriptpubkey)
-        self.assertEqual('Xdt8NqE5wSX9ytfP958t4tKdXoZDo6Bm6T', tx.outputs()[0].address)
+        self.assertEqual('a3ukHV1pCXJQtVVuHb8nydxMJq6t4pvpSJ', tx.outputs()[0].address)
         self.assertEqual(1000000, tx.outputs()[0].value)
         self.assertEqual(0, tx.tx_type)
         self.assertEqual(b'', tx.extra_payload)
@@ -126,8 +126,8 @@ class TestTransaction(ElectrumTestCase):
 
     def test_estimated_output_size(self):
         estimated_output_size = transaction.Transaction.estimated_output_size_for_address
-        self.assertEqual(estimated_output_size('XeNTG4aihv1ru8xmaoiQnToSi8hLiTTNbh'), 34)
-        self.assertEqual(estimated_output_size('7WHUEVtMDLeereT5r4ZoNKjr3MXr4gqfon'), 32)
+        self.assertEqual(estimated_output_size('a4Q5AiNSxzo7ojoHjKiKhDSAVAEzxfseQ3'), 34)
+        self.assertEqual(estimated_output_size('3tF3NXCkpiUmVkCJdHZw1CHmNpDMfLvLms'), 32)
 
     def test_version_field(self):
         tx = transaction.Transaction(v2_blob)
@@ -149,14 +149,14 @@ class TestTransaction(ElectrumTestCase):
         self.assertEqual(None, addr_from_script('0013751e76e8199196d454941c45d1b3a323f1433b'))
 
         # base58 p2pkh
-        self.assertEqual('XeNTG4aihv1ru8xmaoiQnToSi8hLiTTNbh', addr_from_script('76a91428662c67561b95c79d2257d2a93d9d151c977e9188ac'))
-        self.assertEqual('XkvgWFLxVmDaVkUF8bFE2QXP4f5C2KKWEg', addr_from_script('76a914704f4b81cadb7bf7e68c08cd3657220f680f863c88ac'))
+        self.assertEqual('a4Q5AiNSxzo7ojoHjKiKhDSAVAEzxfseQ3', addr_from_script('76a91428662c67561b95c79d2257d2a93d9d151c977e9188ac'))
+        self.assertEqual('aAxJQu8gkqzqQMJmH7F8wAA6qgcrP5mDwn', addr_from_script('76a914704f4b81cadb7bf7e68c08cd3657220f680f863c88ac'))
         # almost but not quite
         self.assertEqual(None, addr_from_script('76a9130000000000000000000000000000000000000088ac'))
 
         # base58 p2sh
-        self.assertEqual('7WHUEVtMDLeereT5r4ZoNKjr3MXr4gqfon', addr_from_script('a9142a84cf00d47f699ee7bbc1dea5ec1bdecb4ac15487'))
-        self.assertEqual('7phNpVKta6kkbP24HfvvQVeHEmgBQYiJCB', addr_from_script('a914f47c8954e421031ad04ecd8e7752c9479206b9d387'))
+        self.assertEqual('3tF3NXCkpiUmVkCJdHZw1CHmNpDMfLvLms', addr_from_script('a9142a84cf00d47f699ee7bbc1dea5ec1bdecb4ac15487'))
+        self.assertEqual('4CewxWeJBUasEUmH4tw43NCCaEMgziqgze', addr_from_script('a914f47c8954e421031ad04ecd8e7752c9479206b9d387'))
         # almost but not quite
         self.assertEqual(None, addr_from_script('a912f47c8954e421031ad04ecd8e7752c947920687'))
 
@@ -637,7 +637,7 @@ class TestTransactionTestnet(TestCaseForTestnet):
 
     def test_spending_op_cltv_p2sh(self):
         # from https://github.com/brianddk/reddit/blob/8ca383c9e00cb5a4c1201d1bab534d5886d3cb8f/python/elec-p2sh-hodl.py
-        wif = 'cQNjiPwYKMBr2oB3bWzf3rgBsu198xb8Nxxe51k6D3zVTA98L25N'
+        wif = 'UR4gqgUxs3iRQrTZjRgS4TZtSS9v4Mwsb7KbrV2yhDJ4FHSkPrFV'
         sats = 9999
         sats_less_fees = sats - 200
         locktime = 1602565200
@@ -656,7 +656,7 @@ class TestTransactionTestnet(TestCaseForTestnet):
 
         # Build the Transaction Output
         txout = PartialTxOutput.from_address_and_value(
-            'yUyx5hJsEwAukTdRy7UihU57rC37Y4y2ZX', sats_less_fees)
+            'TJdiEYxFzQRCQxAw8eVpL4f7eMiNCoZCnj', sats_less_fees)
 
         # Build and sign the transaction
         tx = PartialTransaction.from_io([txin], [txout], locktime=locktime, version=1)

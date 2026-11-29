@@ -69,25 +69,25 @@ class TestUtil(ElectrumTestCase):
         self.assertEqual(expected, result)
 
     def test_parse_URI_address(self):
-        part_URI = 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'
-        URI = f'dash:{part_URI}'
+        part_URI = 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'})
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'})
 
         URI = f'pay:{part_URI}'
         with self.assertRaises(InvalidBitcoinURI):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_only_address(self):
-        URI = 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'
+        URI = 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'})
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'})
 
     def test_parse_URI_address_label(self):
-        part_URI = 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1?label=electrum%20test'
-        URI = f'dash:{part_URI}'
+        part_URI = 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe?label=electrum%20test'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'label': 'electrum test'})
 
         URI = f'pay:{part_URI}'
@@ -95,10 +95,10 @@ class TestUtil(ElectrumTestCase):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_address_message(self):
-        part_URI = 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1?message=electrum%20test'
-        URI = f'dash:{part_URI}'
+        part_URI = 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe?message=electrum%20test'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'message': 'electrum test', 'memo': 'electrum test'})
 
         URI = f'pay:{part_URI}'
@@ -106,10 +106,10 @@ class TestUtil(ElectrumTestCase):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_address_amount(self):
-        part_URI = 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1?amount=0.0003'
-        URI = f'dash:{part_URI}'
+        part_URI = 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe?amount=0.0003'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'amount': 30000})
 
         URI = f'pay:{part_URI}'
@@ -117,11 +117,11 @@ class TestUtil(ElectrumTestCase):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_address_request_url(self):
-        part_URI = ('XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'
+        part_URI = ('a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'
                     '?r=http://domain.tld/page?h%3D2a8628fc2fbe')
-        URI = f'dash:{part_URI}'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'r': 'http://domain.tld/page?h=2a8628fc2fbe'})
 
         URI = f'pay:{part_URI}'
@@ -129,10 +129,10 @@ class TestUtil(ElectrumTestCase):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_ignore_args(self):
-        part_URI ='XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1?test=test'
-        URI = f'dash:{part_URI}'
+        part_URI ='a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe?test=test'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'test': 'test'})
 
         URI = f'pay:{part_URI}'
@@ -140,13 +140,13 @@ class TestUtil(ElectrumTestCase):
             self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_multiple_args(self):
-        part_URI = ('XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1'
+        part_URI = ('a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe'
                     '?amount=0.00004&label=electrum-test'
                     '&message=electrum%20test&test=none'
                     '&r=http://domain.tld/page')
-        URI = f'dash:{part_URI}'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
-            URI, {'address': 'XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1',
+            URI, {'address': 'a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe',
                   'amount': 4000, 'label': 'electrum-test',
                   'message': u'electrum test', 'memo': u'electrum test',
                   'r': 'http://domain.tld/page', 'test': 'none'})
@@ -157,22 +157,23 @@ class TestUtil(ElectrumTestCase):
 
     def test_parse_URI_no_address_request_url(self):
         part_URI = '?r=http://domain.tld/page?h%3D2a8628fc2fbe'
-        URI = f'dash:{part_URI}'
+        URI = f'firo:{part_URI}'
         self._do_test_parse_URI(
             URI, {'r': 'http://domain.tld/page?h=2a8628fc2fbe'})
 
+        # parse_URI only accepts the firo: scheme, so pay: is rejected
         URI = f'pay:{part_URI}'
-        self._do_test_parse_URI(
-            URI, {'r': 'http://domain.tld/page?h=2a8628fc2fbe'})
+        with self.assertRaises(InvalidBitcoinURI):
+            self._do_test_parse_URI(URI, None)
 
     def test_parse_URI_invalid_address(self):
-        self.assertRaises(BaseException, parse_URI, 'dash:invalidaddress')
+        self.assertRaises(BaseException, parse_URI, 'firo:invalidaddress')
 
     def test_parse_URI_invalid(self):
-        self.assertRaises(BaseException, parse_URI, 'notdash:XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1')
+        self.assertRaises(BaseException, parse_URI, 'notfiro:a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe')
 
     def test_parse_URI_parameter_polution(self):
-        self.assertRaises(Exception, parse_URI, 'dash:XfTA9qgYmaEHfWhUakwcoTtyquez8SowY1?amount=0.0003&label=test&amount=30.0')
+        self.assertRaises(Exception, parse_URI, 'firo:a5Un4VUH2f1Ya7XzjGwXiDXhcwCeP4AzRe?amount=0.0003&label=test&amount=30.0')
 
     def test_is_hash256_str(self):
         self.assertTrue(is_hash256_str('09a4c03e3bdf83bbe3955f907ee52da4fc12f4813d459bc75228b64ad08617c7'))

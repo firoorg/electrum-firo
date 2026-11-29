@@ -97,8 +97,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(w.txin_type, 'p2pkh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], 'Xx4bj9RuWdhrnmn5vGjKrTHqQHcy99RsGV')
-        self.assertEqual(w.get_change_addresses()[0], 'Xu8Vpo1b81a6zCC574LXjEETvV4Wq58z24')
+        self.assertEqual(w.get_receiving_addresses()[0], 'aN6DdoDdmiV7hNcc4njEmCvZBKAdRyyRAj')
+        self.assertEqual(w.get_change_addresses()[0], 'aKA7jSoKP6MMto2bFaLSdysBhWcB7ph3V2')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_electrum_seed_old(self, mock_save_db):
@@ -115,8 +115,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(w.txin_type, 'p2pkh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], 'Xpz54Rncf6aC9od2cE64teK5okqgWxVpTk')
-        self.assertEqual(w.get_change_addresses()[0], 'Xu7Ly4vzExW9r4ijM79KWm1icCTTBoVCFE')
+        self.assertEqual(w.get_receiving_addresses()[0], 'aF1gy5aLvBMT4QTYkk5yoPwoanPLsWYx9u')
+        self.assertEqual(w.get_change_addresses()[0], 'aK8xsiiiW3HQkfZFVd9ERWeSPE17RRBSAD')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_bip39_seed_bip44_standard(self, mock_save_db):
@@ -134,8 +134,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(w.txin_type, 'p2pkh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], 'XgQx46PwWrSDcZnU9VWiC74CoUw9ibZm8n')
-        self.assertEqual(w.get_change_addresses()[0], 'XqwvRkJQdt2fgShtC68vjAgrEumkqA7qcK')
+        self.assertEqual(w.get_receiving_addresses()[0], 'a6SZxkBfmwDUXAczJ1Wd6rgvaWUozUmSSm')
+        self.assertEqual(w.get_change_addresses()[0], 'aFyYLQ68txovb3YQLc8qdvKa1wKR5ZykyW')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_bip39_seed_bip44_standard_passphrase(self, mock_save_db):
@@ -153,8 +153,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(w.txin_type, 'p2pkh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], 'XpoyWHSU94uoL4R87nCcMo6UhKBG1pnZsS')
-        self.assertEqual(w.get_change_addresses()[0], 'XrkF3GWZzhctDRLV2Nd4wBBoVZvpZ1FVPh')
+        self.assertEqual(w.get_receiving_addresses()[0], 'aEqbQwECQ9h4EfFeGJCXGYjCULivKgmich')
+        self.assertEqual(w.get_change_addresses()[0], 'aGmrwvJJFnQ982B1AtcyqvpXGbUUmXmMUq')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_electrum_multisig_seed_standard(self, mock_save_db):
@@ -175,8 +175,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_multisig_wallet([ks1, ks2], '2of2', config=self.config)
         self.assertEqual(w.txin_type, 'p2sh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], '7TTLsc2LVWUd6ZnkhHFGJb3dnZMuSQooiu')
-        self.assertEqual(w.get_change_addresses()[0], '7XF9mRa2fUHynUGGLyWzpem8DEYDzN7Bew')
+        self.assertEqual(w.get_receiving_addresses()[0], '3qQv1dLk6tJjjfXyUWFPwTbZ823R6u7s4a')
+        self.assertEqual(w.get_change_addresses()[0], '3uCiuStSGr86Ra1V8CX8TXK3YhDjaWqEVG')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_bip39_multisig_seed_bip45_standard(self, mock_save_db):
@@ -198,8 +198,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_multisig_wallet([ks1, ks2], '2of2', config=self.config)
         self.assertEqual(w.txin_type, 'p2sh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], '7j76EE4thV4AB4YvxyJjGf6UyYwrbFt3hc')
-        self.assertEqual(w.get_change_addresses()[0], '7fzc47ErHCsfpD6bMZpocPy8rzU5jtbWMz')
+        self.assertEqual(w.get_receiving_addresses()[0], '474fNFPJJrtGpAJ9kCJruXeQK1dNBy6DjA')
+        self.assertEqual(w.get_change_addresses()[0], '43xBC8ZFtahnTJqp8npwFGX4CT9bM7Jczp')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_bip32_extended_version_bytes(self, mock_save_db):
@@ -222,15 +222,15 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(ks.xprv, 'xprv9s21ZrQH143K3nyWMZVjzGL4KKAE1zahmhTHuV5pdw4eK3o3igC5QywgQG7UTRe6TGBniPDpPFWzXMeMUFbBj8uYsfXGjyMmF54wdNt8QBm')
         self.assertEqual(ks.xpub, 'xpub661MyMwAqRbcGH3yTb2kMQGnsLziRTJZ8vNthsVSCGbdBr8CGDWKxnGAFYgyKTzBtwvPPmfVAWJuFmxRXjSbUTg87wDkWQ5GmzpfUcN9t8Z')
-        self.assertEqual(w.get_receiving_addresses()[0], 'XjMM4kERoPWqQihtQGAKfSemZuYk36oeBr')
-        self.assertEqual(w.get_change_addresses()[0], 'XovMwtDvyZ1DhvEuVUfJwccopyfNbuheco')
+        self.assertEqual(w.get_receiving_addresses()[0], 'a9NxyQ2A4UJ6KKYQYnAEaCHVLw6QFyr6Ac')
+        self.assertEqual(w.get_change_addresses()[0], 'aDwyrY1fEdnUcX5RdzfDrNFXc1D2unwG5x')
 
         ks = create_keystore_from_bip32seed(xtype='standard')  # p2sh
         w = WalletIntegrityHelper.create_multisig_wallet([ks], '1of1', config=self.config)
         self.assertEqual(ks.xprv, 'xprv9s21ZrQH143K3nyWMZVjzGL4KKAE1zahmhTHuV5pdw4eK3o3igC5QywgQG7UTRe6TGBniPDpPFWzXMeMUFbBj8uYsfXGjyMmF54wdNt8QBm')
         self.assertEqual(ks.xpub, 'xpub661MyMwAqRbcGH3yTb2kMQGnsLziRTJZ8vNthsVSCGbdBr8CGDWKxnGAFYgyKTzBtwvPPmfVAWJuFmxRXjSbUTg87wDkWQ5GmzpfUcN9t8Z')
-        self.assertEqual(w.get_receiving_addresses()[0], '7fnRbKn5baDQxGTny63XNWPCcBs5dQEBtK')
-        self.assertEqual(w.get_change_addresses()[0], '7nrNkWYwmyavE9K3SgexxwshHhS9DvyeGK')
+        self.assertEqual(w.get_receiving_addresses()[0], '43jzjM6VCx3XbND1kK3f1Nw7weYbBxgYNh')
+        self.assertEqual(w.get_change_addresses()[0], '4AowtXsMPMR2sF4GDuf6bpRcdA7esRixD5')
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_slip39_basic_3of6_bip44_standard(self, mock_save_db):
@@ -256,8 +256,8 @@ class TestWalletKeystoreAddressIntegrityForMainnet(ElectrumTestCase):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(w.txin_type, 'p2pkh')
 
-        self.assertEqual(w.get_receiving_addresses()[0], 'XxVc9R8GkJP36XzV8B5yJ2Tage1myCnjpL')
-        self.assertEqual(w.get_change_addresses()[0], 'Xkcun5Bm8gSsbcx9hGxCWUUxieQy9aAD1K')
+        self.assertEqual(w.get_receiving_addresses()[0], 'aNXE44v11PAJ18q1Gh5tCn6JTfZSBCK2Qk')
+        self.assertEqual(w.get_change_addresses()[0], 'aAeXgiyVPmE8WDnfqnx7RE7gVfxdQAAxPh')
 
 
 class TestWalletKeystoreAddressIntegrityForTestnet(TestCaseForTestnet):
@@ -287,15 +287,15 @@ class TestWalletKeystoreAddressIntegrityForTestnet(TestCaseForTestnet):
         w = WalletIntegrityHelper.create_standard_wallet(ks, config=self.config)
         self.assertEqual(ks.xprv, 'tprv8ZgxMBicQKsPecD328MF9ux3dSaSFWci7FNQmuWH7uZ86eY8i3XpvjK8KSH8To2QphiZiUqaYc6nzDC6bTw8YCB9QJjaQL5pAApN4z7vh2B')
         self.assertEqual(ks.xpub, 'tpubD6NzVbkrYhZ4Y5Epun1qZKcACU6NQqocgYyC4RYaYBMWw8nuLSMR7DvzVamkqxwRgrTJ1MBMhc8wwxT2vbHqMu8RBXy4BvjWMxR5EdZroxE')
-        self.assertEqual(w.get_receiving_addresses()[0], 'yUyx5hJsEwAukTdRy7UihU57rC37Y4y2ZX')
-        self.assertEqual(w.get_change_addresses()[0], 'yZYxxqJNR6fJ3fAT4Kyhye3A7G9kC19B9q')
+        self.assertEqual(w.get_receiving_addresses()[0], 'TJdiEYxFzQRCQxAw8eVpL4f7eMiNCoZCnj')
+        self.assertEqual(w.get_change_addresses()[0], 'TPCj7gwmAZuai9hxDrzocEd9uRpzp1EA6T')
 
         ks = create_keystore_from_bip32seed(xtype='standard')  # p2sh
         w = WalletIntegrityHelper.create_multisig_wallet([ks], '1of1', config=self.config)
         self.assertEqual(ks.xprv, 'tprv8ZgxMBicQKsPecD328MF9ux3dSaSFWci7FNQmuWH7uZ86eY8i3XpvjK8KSH8To2QphiZiUqaYc6nzDC6bTw8YCB9QJjaQL5pAApN4z7vh2B')
         self.assertEqual(ks.xpub, 'tpubD6NzVbkrYhZ4Y5Epun1qZKcACU6NQqocgYyC4RYaYBMWw8nuLSMR7DvzVamkqxwRgrTJ1MBMhc8wwxT2vbHqMu8RBXy4BvjWMxR5EdZroxE')
-        self.assertEqual(w.get_receiving_addresses()[0], '8soEYefwj7c3QZt43M3UptCZVhduigoYNs')
-        self.assertEqual(w.get_change_addresses()[0], '8zsBhqSouWyYgSjJWwevRKh4BDCySjizKi')
+        self.assertEqual(w.get_receiving_addresses()[0], '2ErY96v4kcoHMSV3pw419vpUeZubtjd5kgJ')
+        self.assertEqual(w.get_change_addresses()[0], '2Eyc6G6qcoCeriMu5QecbXFy9FRAxW3mabc')
 
 
 class TestWalletSending(TestCaseForTestnet):
@@ -411,7 +411,7 @@ class TestWalletSending(TestCaseForTestnet):
                 else:
                     raise Exception("unexpected txid")
 
-        privkeys = ['93NQ7CFbwTPyKDJLXe97jczw33fiLijam2SCZL3Uinz1NSbHrTu',]
+        privkeys = ['7EQCag1svUsk2uvFaLdAEJd7atQwEhEJGWcPPEu53Qd4ivTj7f5',]
         network = NetworkMock()
         dest_addr = 'tb1q3ws2p0qjk5vrravv065xqlnkckvzcpclk79eu2'
         sweep_coro = sweep(privkeys, network=network, config=self.config, to_address=dest_addr, fee=5000, locktime=1325785, tx_version=1)
@@ -524,7 +524,7 @@ class TestWalletSending(TestCaseForTestnet):
                                                        config=self.config, gap_limit=3)
 
         with self.subTest(msg="no coins to use as inputs, max output value, zero fee"):
-            outputs = [PartialTxOutput.from_address_and_value('yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3', '!')]
+            outputs = [PartialTxOutput.from_address_and_value('TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa', '!')]
             coins = wallet.get_spendable_coins(domain=None)
             with self.assertRaises(NotEnoughFunds):
                 tx = wallet.make_unsigned_transaction(coins=coins, outputs=outputs, fee=0)
@@ -536,7 +536,7 @@ class TestWalletSending(TestCaseForTestnet):
         wallet.receive_tx_callback(funding_txid, funding_tx, TX_HEIGHT_UNCONFIRMED)
 
         with self.subTest(msg="funded wallet, zero output value, zero fee"):
-            outputs = [PartialTxOutput.from_address_and_value('yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3', 0)]
+            outputs = [PartialTxOutput.from_address_and_value('TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa', 0)]
             coins = wallet.get_spendable_coins(domain=None)
             tx = wallet.make_unsigned_transaction(coins=coins, outputs=outputs, fee=0)
             self.assertEqual(1, len(tx.inputs()))
@@ -545,7 +545,7 @@ class TestWalletSending(TestCaseForTestnet):
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_imported_wallet_usechange_off(self, mock_save_db):
         wallet = restore_wallet_from_text(
-            "p2pkh:cRC8xq8gkhsdRwLkh54UEHg8Nk4BwSJ76XmroDsBL5Z8pRoMEpRn p2pkh:cR9Vadrs2CqwSjHxee53yVtHDobXrni6f4rShp6Q9vyYTSa2JHVs",
+            "p2pkh:URt667g7JQQCozdGpykFEtZpwHCxrqerJg8pahA4pErhcZ7uvvoD p2pkh:URqShvQHZuNWpnaUnYkpz6mynLkJnC4qsDDQVHPHe6H7FZpp5fLB",
             path='if_this_exists_mocking_failed_648151893',
             config=self.config)['wallet']  # type: Abstract_Wallet
 
@@ -559,7 +559,7 @@ class TestWalletSending(TestCaseForTestnet):
         # (they send it back to the "from address")
         self.assertFalse(wallet.use_change)
 
-        outputs = [PartialTxOutput.from_address_and_value('yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3', 49646)]
+        outputs = [PartialTxOutput.from_address_and_value('TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa', 49646)]
         coins = wallet.get_spendable_coins(domain=None)
         tx = wallet.make_unsigned_transaction(coins=coins, outputs=outputs, fee=1000)
         tx.locktime = 2004420
@@ -567,8 +567,8 @@ class TestWalletSending(TestCaseForTestnet):
 
         # check that change is sent back to the "from address"
         self.assertEqual(2, len(tx.outputs()))
-        self.assertTrue(tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3") > 0)
-        self.assertEqual(49646, tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3"))
+        self.assertTrue(tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa") > 0)
+        self.assertEqual(49646, tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa"))
 
         self.assertEqual("70736274ff01007702000000014fbfe3c4e8726eb39928567c525b53afc69e2e7943c4ba525c0d693b1a7404230000000000feffffff02eec10000000000001976a91433ed429c95e392a27f1194b400b07cff5167284588acd64f0600000000001976a914eb9fad52a0664d10798fdcc0c4776ef07d910d7788acc4951e00000100e10200000001688b4db66baaae1dde4a59aaccc1282757db5b192033a8d41718cd9e3949f7d2050000006a47304402203f8fca0aa5ef38d20e275d3c7cf191ce56e5f12e351ffa12f0a667440374ef7a0220206ef46cf234a35b7f4e3f062c99a118966403f9e788ec870d93114dd20081fa01210211db4efc20880c5b57cfa947550a7f337c99adf5c11999de380e2e4e196eebcefeffffff02ac150700000000001976a914eb9fad52a0664d10798fdcc0c4776ef07d910d7788acbc2b0800000000001976a914a9262375de5f7a2c81e0d28f3c6ab42e594627e888acea0e0800000000",
                          tx.serialize_as_bytes().hex())
@@ -580,7 +580,7 @@ class TestWalletSending(TestCaseForTestnet):
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_imported_wallet_usechange_on(self, mock_save_db):
         wallet = restore_wallet_from_text(
-            "p2pkh:cRC8xq8gkhsdRwLkh54UEHg8Nk4BwSJ76XmroDsBL5Z8pRoMEpRn p2pkh:cR9Vadrs2CqwSjHxee53yVtHDobXrni6f4rShp6Q9vyYTSa2JHVs",
+            "p2pkh:URt667g7JQQCozdGpykFEtZpwHCxrqerJg8pahA4pErhcZ7uvvoD p2pkh:URqShvQHZuNWpnaUnYkpz6mynLkJnC4qsDDQVHPHe6H7FZpp5fLB",
             path='if_this_exists_mocking_failed_648151893',
             config=self.config)['wallet']  # type: Abstract_Wallet
 
@@ -593,7 +593,7 @@ class TestWalletSending(TestCaseForTestnet):
         # instead of sending the change back to the "from address", we want it sent to another unused address
         wallet.use_change = True
 
-        outputs = [PartialTxOutput.from_address_and_value('yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3', 49646)]
+        outputs = [PartialTxOutput.from_address_and_value('TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa', 49646)]
         coins = wallet.get_spendable_coins(domain=None)
         tx = wallet.make_unsigned_transaction(coins=coins, outputs=outputs, fee=1000)
         tx.locktime = 2004420
@@ -601,8 +601,8 @@ class TestWalletSending(TestCaseForTestnet):
 
         # check that change is sent to another unused imported address
         self.assertEqual(2, len(tx.outputs()))
-        self.assertTrue(tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3") > 0)
-        self.assertEqual(49646, tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3"))
+        self.assertTrue(tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa") > 0)
+        self.assertEqual(49646, tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa"))
 
         self.assertEqual("70736274ff01007702000000014fbfe3c4e8726eb39928567c525b53afc69e2e7943c4ba525c0d693b1a7404230000000000feffffff02eec10000000000001976a91433ed429c95e392a27f1194b400b07cff5167284588acd64f0600000000001976a91433ed429c95e392a27f1194b400b07cff5167284588acc4951e00000100e10200000001688b4db66baaae1dde4a59aaccc1282757db5b192033a8d41718cd9e3949f7d2050000006a47304402203f8fca0aa5ef38d20e275d3c7cf191ce56e5f12e351ffa12f0a667440374ef7a0220206ef46cf234a35b7f4e3f062c99a118966403f9e788ec870d93114dd20081fa01210211db4efc20880c5b57cfa947550a7f337c99adf5c11999de380e2e4e196eebcefeffffff02ac150700000000001976a914eb9fad52a0664d10798fdcc0c4776ef07d910d7788acbc2b0800000000001976a914a9262375de5f7a2c81e0d28f3c6ab42e594627e888acea0e0800000000",
                          tx.serialize_as_bytes().hex())
@@ -614,7 +614,7 @@ class TestWalletSending(TestCaseForTestnet):
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_imported_wallet_usechange_on__no_more_unused_addresses(self, mock_save_db):
         wallet = restore_wallet_from_text(
-            "p2pkh:cRC8xq8gkhsdRwLkh54UEHg8Nk4BwSJ76XmroDsBL5Z8pRoMEpRn p2pkh:cR9Vadrs2CqwSjHxee53yVtHDobXrni6f4rShp6Q9vyYTSa2JHVs",
+            "p2pkh:URt667g7JQQCozdGpykFEtZpwHCxrqerJg8pahA4pErhcZ7uvvoD p2pkh:URqShvQHZuNWpnaUnYkpz6mynLkJnC4qsDDQVHPHe6H7FZpp5fLB",
             path='if_this_exists_mocking_failed_648151893',
             config=self.config)['wallet']  # type: Abstract_Wallet
 
@@ -636,7 +636,7 @@ class TestWalletSending(TestCaseForTestnet):
         # (except all our addresses are used! so we expect change sent back to "from address")
         wallet.use_change = True
 
-        outputs = [PartialTxOutput.from_address_and_value('yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3', 49646)]
+        outputs = [PartialTxOutput.from_address_and_value('TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa', 49646)]
         coins = wallet.get_spendable_coins(domain=None)
         tx = wallet.make_unsigned_transaction(coins=coins, outputs=outputs, fee=1000)
         tx.locktime = 2004420
@@ -644,8 +644,8 @@ class TestWalletSending(TestCaseForTestnet):
 
         # check that change is sent back to the "from address"
         self.assertEqual(2, len(tx.outputs()))
-        self.assertTrue(tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3") > 0)
-        self.assertEqual(49646, tx.output_value_for_address("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3"))
+        self.assertTrue(tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa") > 0)
+        self.assertEqual(49646, tx.output_value_for_address("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa"))
 
         self.assertEqual("70736274ff01007702000000014fbfe3c4e8726eb39928567c525b53afc69e2e7943c4ba525c0d693b1a7404230000000000feffffff02eec10000000000001976a91433ed429c95e392a27f1194b400b07cff5167284588acd64f0600000000001976a914eb9fad52a0664d10798fdcc0c4776ef07d910d7788acc4951e00000100e10200000001688b4db66baaae1dde4a59aaccc1282757db5b192033a8d41718cd9e3949f7d2050000006a47304402203f8fca0aa5ef38d20e275d3c7cf191ce56e5f12e351ffa12f0a667440374ef7a0220206ef46cf234a35b7f4e3f062c99a118966403f9e788ec870d93114dd20081fa01210211db4efc20880c5b57cfa947550a7f337c99adf5c11999de380e2e4e196eebcefeffffff02ac150700000000001976a914eb9fad52a0664d10798fdcc0c4776ef07d910d7788acbc2b0800000000001976a914a9262375de5f7a2c81e0d28f3c6ab42e594627e888acea0e0800000000",
                          tx.serialize_as_bytes().hex())
@@ -831,7 +831,7 @@ class TestWalletOfflineSigning(TestCaseForTestnet):
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_sending_offline_wif_online_addr_p2pkh(self, mock_save_db):  # compressed pubkey
         wallet_offline = WalletIntegrityHelper.create_imported_wallet(privkeys=True, config=self.config)
-        wallet_offline.import_private_key('p2pkh:cQDxbmQfwRV3vP1mdnVHq37nJekHLsuD3wdSQseBRA2ct4MFk5Pq', password=None)
+        wallet_offline.import_private_key('p2pkh:UQuuj3x6V81dJSJHmhB4qe1UsBu4GHFxG5zQCLw4uKLBgBax4r4t', password=None)
         wallet_online = WalletIntegrityHelper.create_imported_wallet(privkeys=False, config=self.config)
         wallet_online.import_address('mg2jk6S5WGDhUPA8mLSxDLWpUoQnX1zzoG')
 
@@ -1173,18 +1173,18 @@ class TestWalletCaches(TestCaseForTestnet):
 
         w.add_transaction(Transaction(rawA))
         assert sum(w.get_balance()) == 83501163
-        assert w._addrs_with_coins_cache == {'ygPu1vV5ZxAgGevfWTKnRPPexsJ9JkfNJ4'}
+        assert w._addrs_with_coins_cache == {'TW3fAn8UKRQxw9UAfzLt3yyem2yPtJUbN9'}
 
         w.add_transaction(Transaction(rawB))  # local tx
         assert sum(w.get_balance()) == 0
-        assert w._addrs_with_coins_cache == {'ygPu1vV5ZxAgGevfWTKnRPPexsJ9JkfNJ4'}
+        assert w._addrs_with_coins_cache == {'TW3fAn8UKRQxw9UAfzLt3yyem2yPtJUbN9'}
 
         w.add_unverified_tx(txidB, 100000)    # unverified tx with local height
         w.add_transaction(Transaction(rawB))
         assert w._addrs_with_coins_cache == set()
 
         w.remove_transaction(txidB)
-        assert w._addrs_with_coins_cache == {'ygPu1vV5ZxAgGevfWTKnRPPexsJ9JkfNJ4'}
+        assert w._addrs_with_coins_cache == {'TW3fAn8UKRQxw9UAfzLt3yyem2yPtJUbN9'}
         w.remove_transaction(txidA)
         assert w._addrs_with_coins_cache == set()
 
