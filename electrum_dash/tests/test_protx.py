@@ -1,10 +1,10 @@
-import unittest
-
 from electrum_firo.dash_tx import TxOutPoint
 from electrum_firo.protx import ProTxMN
 
+from . import TestCaseForTestnet
 
-class ProTxTestCase(unittest.TestCase):
+
+class ProTxTestCase(TestCaseForTestnet):  # owner/voting/payout are testnet addresses
 
     def test_protxmn(self):
         mn_dict = {

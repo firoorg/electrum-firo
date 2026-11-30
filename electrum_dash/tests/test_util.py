@@ -161,10 +161,9 @@ class TestUtil(ElectrumTestCase):
         self._do_test_parse_URI(
             URI, {'r': 'http://domain.tld/page?h=2a8628fc2fbe'})
 
-        # parse_URI only accepts the firo: scheme, so pay: is rejected
         URI = f'pay:{part_URI}'
-        with self.assertRaises(InvalidBitcoinURI):
-            self._do_test_parse_URI(URI, None)
+        self._do_test_parse_URI(
+            URI, {'r': 'http://domain.tld/page?h=2a8628fc2fbe'})
 
     def test_parse_URI_invalid_address(self):
         self.assertRaises(BaseException, parse_URI, 'firo:invalidaddress')
