@@ -2807,6 +2807,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
                       broadcast_thread, broadcast_done, self.on_error)
 
     def broadcast_spark_mints(self, txs: List[PartialTransaction], password, *, wallet_note='', submitted_draft=None):
+        if any(getattr(tx, '_spark_fee_probe', False) for tx in txs):
+            self.show_error(_('Set a valid network fee before sending a Spark mint.'))
+            return
         if not self.network:
             self.show_error(_("You can't broadcast a transaction without a live network connection."))
             return

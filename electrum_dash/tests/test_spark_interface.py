@@ -213,9 +213,10 @@ class TestSparkWallet(TestCaseForTestnet):
         self._fund(funded)
         address = libsparkmobile.get_address(self.wallet.derive_spark_key(None), 1, is_testnet=True)
 
-        def mint(amount):
+        def mint(amount, fee=None):
             return self.wallet.prepareSparkMintTransaction(
-                spark_address=address, amount=amount, coins=self.wallet.get_spendable_coins(None))
+                spark_address=address, amount=amount,
+                coins=self.wallet.get_spendable_coins(None), fee=fee)
         fee = mint(funded // 2)._spark_fee
         for leftover in (self.wallet.dust_threshold() - 1, 1, 0):
             with self.subTest(leftover=leftover):
@@ -227,6 +228,33 @@ class TestSparkWallet(TestCaseForTestnet):
         # The amount fits the balance, but the amount and its fee do not.
         with self.assertRaises(NotEnoughFunds):
             mint(funded - 1)
+        probe = mint(funded - 1, fee=0)
+        self.assertTrue(probe._spark_fee_probe)
+        self.assertLess(probe._spark_fee, probe.estimated_size())
+        with mock.patch.object(self.wallet, 'sign_transaction') as sign:
+            with self.assertRaisesRegex(ValueError, 'valid network fee'):
+                self.wallet.confirmSparkMintTransactions([probe])
+            sign.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'minimum relay fee'):
+            mint(funded // 2, fee=1)
+
+    @skipUnless(libsparkmobile.is_available(), 'electrum_libsparkmobile is not built')
+    def test_mint_change_returns_to_funding_address_when_change_disabled(self):
+        funded = 2 * 10**8
+        funding = self._fund(funded)
+        funding_address = funding.outputs()[0].address
+        self.wallet.use_change = False
+        address = libsparkmobile.get_address(
+            self.wallet.derive_spark_key(None), 1, is_testnet=True)
+
+        tx = self.wallet.prepareSparkMintTransaction(
+            spark_address=address, amount=10**8,
+            coins=self.wallet.get_spendable_coins(None))
+
+        change, = [output for output in tx.outputs()
+                   if output.address == funding_address]
+        self.assertEqual(
+            funded - tx._spark_send_amount - tx._spark_fee, change.value)
 
     def test_split_mint_shows_totals(self):
         self._fund(10**8)
@@ -410,6 +438,26 @@ class TestSparkWallet(TestCaseForTestnet):
         self.assertEqual(1, validate_spark_address.call_count)
         self.assertIn('exchange address', str(ctx.exception))
 
+    def test_spend_requires_cover_set_for_every_coin_group(self):
+        with mock.patch.object(
+                self.wallet, 'get_spark_spendable_coins',
+                return_value=[{'group_id': 1, 'height': 100}]), \
+                mock.patch(
+                    'electrum_firo.address_synchronizer.get_spark_shared_cache'
+                ) as shared_cache, \
+                mock.patch(
+                    'electrum_firo.address_synchronizer.'
+                    'FiroCacheCoordinator.getLatestSetInfoForGroupId',
+                    return_value={}):
+            shared_cache.return_value.snapshot_anon_sets.return_value = {}
+            with mock.patch(
+                    'electrum_firo.address_synchronizer.'
+                    'FiroCacheCoordinator.getSetCoinsForGroupId',
+                    return_value=[]):
+                with self.assertRaisesRegex(
+                        RuntimeError, 'group 1 is not ready yet'):
+                    self.wallet.get_spark_cover_sets()
+
 
 class TestSparkHelpers(TestCaseForTestnet):
 
@@ -495,7 +543,7 @@ class TestSparkHelpers(TestCaseForTestnet):
             return [new_row]
 
         sync._fetch_sectors = fetch_sectors
-        sync._verify_set_block = mock.AsyncMock(return_value=120)
+        sync._verify_set_block = mock.AsyncMock(side_effect=[100, 120])
         anon_sets = {'1': {
             'cache_version': SPARK_SET_CACHE_VERSION,
             'versions': [{
@@ -513,10 +561,48 @@ class TestSparkHelpers(TestCaseForTestnet):
                 1, anon_sets, groups))
 
         self.assertEqual([(0, 1)], requests)
-        sync._verify_set_block.assert_awaited_once_with(block_hash, new_row)
+        self.assertEqual([
+            mock.call(old_block_hash, old_row),
+            mock.call(block_hash, new_row),
+        ], sync._verify_set_block.await_args_list)
         self.assertEqual(
             [new_row, old_row],
             FiroCacheCoordinator.getSetCoinsForGroupId(anon_sets, 1))
+
+    def test_set_growth_rebuilds_if_cached_anchor_is_no_longer_valid(self):
+        old_block_hash = base64.b64encode(b'\x01' * 32).decode()
+        block_hash = base64.b64encode(b'\x02' * 32).decode()
+        set_hash = base64.b64encode(b'\x03' * 32).decode()
+        rows = [[f'coin-{i}', f'txid-{i}', f'context-{i}'] for i in range(5)]
+        sync = _sync_for(mock.Mock())
+        sync._request = mock.AsyncMock(return_value={
+            'blockHash': block_hash, 'setHash': set_hash, 'size': 5})
+        requests = []
+
+        async def fetch_sectors(group_id, current_block_hash, count,
+                                start_index=0):
+            requests.append((start_index, count))
+            return rows[start_index:start_index + count]
+
+        sync._fetch_sectors = fetch_sectors
+        sync._verify_set_block = mock.AsyncMock(side_effect=[
+            SparkServerMisbehaving('cached anchor is stale'), 120])
+        stale = ['old-coin', 'old-txid', 'old-context']
+        anon_sets = {'1': {
+            'cache_version': SPARK_SET_CACHE_VERSION, 'epoch': 'old',
+            'versions': [{
+                'block_hash': old_block_hash, 'block_height': 100,
+                'set_hash': set_hash, 'size': 4, 'coins': [stale]}]}}
+        groups, discarded = {}, set()
+        with mock.patch('electrum_firo.spark_interface.util.trigger_callback'):
+            _run(sync.runFetchAndUpdateSparkAnonSetCacheForGroupId(
+                1, anon_sets, groups, discarded))
+
+        self.assertEqual([(0, 5)], requests)
+        self.assertEqual({1}, discarded)
+        self.assertEqual([list(reversed(rows))],
+                         [v['coins'] for v in anon_sets['1']['versions']])
+        self.assertNotEqual('old', anon_sets['1']['epoch'])
 
     def test_set_that_contradicts_the_cache_is_fetched_whole(self):
         block_a = base64.b64encode(b'\x01' * 32).decode()
@@ -605,11 +691,42 @@ class TestSparkHelpers(TestCaseForTestnet):
     def test_only_the_spark_session_accepts_large_messages(self):
         session = object.__new__(NotificationSession)
         session.interface = mock.Mock()
-        session.interface.network.config.get.side_effect = lambda key, default: default
+        session.interface.network.config.get.side_effect = (
+            lambda key, default=None: default)
         framer = session.default_framer()
         self.assertEqual(2_000_000, framer.max_size)
         session.allow_spark_messages()
         self.assertEqual(64_000_000, framer.max_size)
+
+    def test_explicit_incoming_message_limit_is_preserved_for_spark(self):
+        session = object.__new__(NotificationSession)
+        session.interface = mock.Mock()
+        session.interface.network.config.get.side_effect = (
+            lambda key, default=None: 1_000_000
+            if key == 'network_max_incoming_msg_size' else default)
+        framer = session.default_framer()
+        self.assertEqual(1_000_000, framer.max_size)
+        session.allow_spark_messages()
+        self.assertEqual(1_000_000, framer.max_size)
+        session.interface.logger.warning.assert_called_once()
+        session.allow_spark_messages()
+        session.interface.logger.warning.assert_called_once()
+
+    def test_ordinary_requests_keep_base_deadline_during_spark_request(self):
+        session = object.__new__(NotificationSession)
+        session.interface = None
+        session._msg_counter = iter(range(1, 10))
+        session._extended_timeouts = [600]
+        session._base_request_timeout = 30
+        with mock.patch(
+                'electrum_firo.interface.RPCSession.send_request',
+                new_callable=mock.AsyncMock, return_value='pong'), \
+                mock.patch(
+                    'electrum_firo.interface.asyncio.wait_for',
+                    wraps=asyncio.wait_for) as wait_for:
+            self.assertEqual(
+                'pong', _run(session.send_request('server.ping')))
+        self.assertEqual(30, wait_for.call_args.args[1])
 
     def test_tx_contains_spark_coin(self):
         tx = Transaction(_raw_tx(
@@ -859,8 +976,40 @@ class TestSparkRefresh(TestCaseForTestnet):
         # The group leaves the cache to be fetched again, and the scan is not
         # complete until it has been.
         self.assertEqual(([], False), refresh())
-        # The server sends the same row again: asking once more would not help.
-        self.assertEqual((['1'], True), refresh())
+        # A second invalid association uses the server retry path, not a
+        # successful-looking completed scan.
+        with self.assertRaises(SparkServerMisbehaving):
+            self.refresh(sync, found={'ours': dict(coin)})
+        self.assertFalse(wallet.db.get('spark_scan_state')['scan_complete'])
+
+    def test_mempool_checked_txids_commit_only_after_scan_succeeds(self):
+        txid = '12' * 32
+        txid_b64 = base64.b64encode(bytes.fromhex(txid)[::-1]).decode()
+        coin_b64 = base64.b64encode(b'mempool coin').decode()
+        context_b64 = base64.b64encode(b'mempool context').decode()
+        coin = _spark_coin(txid, 7000, l_tag_hash='mempool')
+        wallet, _shared, sync = self.server([])
+
+        async def large_request(method, params=()):
+            if method == 'spark.getusedcoinstagstxhashes':
+                return {'tagsandtxids': []}
+            if method == 'spark.getmempoolsparktxids':
+                return [txid_b64]
+            if method == 'spark.getmempoolsparktxs':
+                return {txid_b64: {
+                    'coins': [coin_b64], 'serial_context': [context_b64]}}
+            raise AssertionError(method)
+
+        sync._large_request = large_request
+        sync._verify_coin_transactions = mock.AsyncMock(
+            side_effect=asyncio.TimeoutError)
+        with self.assertRaises(asyncio.TimeoutError):
+            self.refresh(sync, found={'mempool': coin})
+        self.assertEqual(set(), sync._mempool_txids_checked)
+
+        sync._verify_coin_transactions = mock.AsyncMock(return_value=set())
+        self.refresh(sync, found={'mempool': coin})
+        self.assertEqual({txid}, sync._mempool_txids_checked)
 
 
 class TestSparkRescanState(TestCaseForTestnet):

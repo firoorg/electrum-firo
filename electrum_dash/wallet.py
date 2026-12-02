@@ -934,9 +934,18 @@ class Abstract_Wallet(AddressSynchronizer, SparkInterfaceMixin, ABC):
             items[txid] = tx_item
         if self.spark_enabled and domain is None:
             self._add_spark_history_items(items)
-        out = sorted(
-            items.values(),
-            key=lambda x: x.get('monotonic_timestamp') or x.get('timestamp') or float('inf'))
+        def history_sort_key(item):
+            height = item.get('height') or 0
+            if height > 0:
+                txpos = item.get('txpos_in_block')
+                if txpos is None:
+                    txpos = float('inf')
+                return (0, height, txpos,
+                        item.get('monotonic_timestamp') or item.get('timestamp') or 0)
+            return (1, item.get('monotonic_timestamp') or item.get('timestamp') or float('inf'),
+                    item.get('height') or 0, item.get('txid') or '')
+
+        out = sorted(items.values(), key=history_sort_key)
         transparent_balance = 0
         spark_balance = 0
         for item in out:
@@ -1092,6 +1101,7 @@ class Abstract_Wallet(AddressSynchronizer, SparkInterfaceMixin, ABC):
         income = 0
         expenditures = 0
         capital_gains = Decimal(0)
+        capital_gains_available = True
         fiat_income = Decimal(0)
         fiat_expenditures = Decimal(0)
         now = time.time()
@@ -1142,7 +1152,11 @@ class Abstract_Wallet(AddressSynchronizer, SparkInterfaceMixin, ABC):
                 fiat_value = fiat_fields['fiat_value'].value
                 item.update(fiat_fields)
                 if value < 0:
-                    capital_gains += fiat_fields['capital_gain'].value
+                    capital_gain = fiat_fields['capital_gain'].value
+                    if capital_gain is None or capital_gain.is_nan():
+                        capital_gains_available = False
+                    else:
+                        capital_gains += capital_gain
                     fiat_expenditures += -fiat_value
                 else:
                     fiat_income += fiat_value
@@ -1210,7 +1224,8 @@ class Abstract_Wallet(AddressSynchronizer, SparkInterfaceMixin, ABC):
                 flow['fiat_currency'] = fx.ccy
                 flow['fiat_incoming'] = Fiat(fiat_income, fx.ccy)
                 flow['fiat_outgoing'] = Fiat(fiat_expenditures, fx.ccy)
-                flow['realized_capital_gains'] = Fiat(capital_gains, fx.ccy)
+                realized_capital_gains = capital_gains if capital_gains_available else Decimal('NaN')
+                flow['realized_capital_gains'] = Fiat(realized_capital_gains, fx.ccy)
             summary = {
                 'begin': summary_start,
                 'end': summary_end,
@@ -1254,7 +1269,12 @@ class Abstract_Wallet(AddressSynchronizer, SparkInterfaceMixin, ABC):
         item['fiat_fee'] = Fiat(fiat_fee, fx.ccy) if fiat_fee is not None else None
         item['fiat_default'] = fiat_default
         if amount_sat < 0:
-            acquisition_price = - amount_sat / Decimal(COIN) * self.average_price(tx_hash, fx.timestamp_rate, fx.ccy)
+            tx = self.db.get_transaction(tx_hash)
+            if classify_onchain_tx_type(tx) in SPARK_SPEND_TYPES:
+                acquisition_price = Decimal('NaN')
+            else:
+                acquisition_price = - amount_sat / Decimal(COIN) * self.average_price(
+                    tx_hash, fx.timestamp_rate, fx.ccy)
             liquidation_price = - fiat_value
             item['acquisition_price'] = Fiat(acquisition_price, fx.ccy)
             cg = liquidation_price - acquisition_price

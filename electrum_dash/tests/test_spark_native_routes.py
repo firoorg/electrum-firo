@@ -118,9 +118,15 @@ class TestNativePaymentRoutes(SparkQtTestCase):
             rows.append((_canonical_spark_coin(decoy[1:]), tx_hash))
         cover = dict(set_id=1, coins=[row[0] for row in rows], block_hash=bytes.fromhex(info.header_hash),
                      set_hash=hashlib.sha256(b''.join(row[0] for row in rows)).digest())
-        self.enter_patch(mock.patch.object(wallet, 'get_spark_cover_sets', return_value=[cover]))
+        cover_sets = self.enter_patch(mock.patch.object(
+            wallet, 'get_spark_cover_sets', return_value=[cover]))
         window.update_wallet()
-        private = self.review(window, True, other, COIN)
+        coins_snapshot = wallet.get_spark_spendable_coins()
+        with mock.patch.object(wallet, 'get_spark_spendable_coins',
+                               return_value=coins_snapshot) as spendable_coins:
+            private = self.review(window, True, other, COIN)
+        spendable_coins.assert_called_once_with()
+        cover_sets.assert_called_once_with(coins_snapshot)
         self.assertEqual(private.tx_type, SPARK_SPEND_V2)
         # The fee shown before sending is the one the transaction declares,
         # so the details dialog can show it afterwards.

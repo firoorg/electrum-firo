@@ -1,12 +1,14 @@
 import asyncio
 import os
+from decimal import Decimal
 from unittest import mock
 
 from electrum_firo.bitcoin import COIN, address_to_script
+from electrum_firo.dash_tx import SPARK_SPEND
 from electrum_firo.simple_config import SimpleConfig
 from electrum_firo.spark_interface import SparkSharedCache
 from electrum_firo.transaction import Transaction
-from electrum_firo.util import bfh
+from electrum_firo.util import Fiat, Satoshis, bfh
 from electrum_firo.wallet import Abstract_Wallet
 
 from . import TestCaseForTestnet
@@ -48,6 +50,87 @@ class TestSparkBalanceHistory(TestCaseForTestnet):
         self.assertEqual({funding.txid()}, set(second_rows))
         self.assertEqual(COIN, second_rows[funding.txid()]['balance'].value)
         self.assertFalse(wallet.get_full_history(onchain_domain=[]))
+
+    def test_spark_history_orders_confirmed_rows_by_block_position(self):
+        wallet = self.wallet
+        spend = {
+            'txid': 'spend', 'tx_type': 0, 'height': 101, 'txpos_in_block': 0,
+            'timestamp': 100, 'monotonic_timestamp': 200,
+            'bc_value': Satoshis(-COIN), 'bc_balance': Satoshis(-COIN),
+        }
+        receipt = {
+            'txid': 'receipt', 'height': 100, 'txpos_in_block': 0,
+            'timestamp': 200, 'monotonic_timestamp': 200,
+            'bc_value': Satoshis(COIN), 'bc_balance': Satoshis(COIN),
+            '_spark_delta': COIN, '_spark_only': True,
+        }
+
+        with mock.patch.object(wallet, 'get_onchain_history', return_value=[spend]), \
+                mock.patch.object(wallet, '_add_spark_history_items',
+                                  side_effect=lambda items: items.__setitem__('receipt', receipt)):
+            rows = wallet.get_spark_aware_history()
+
+        self.assertEqual(['receipt', 'spend'], [row['txid'] for row in rows])
+        self.assertEqual(0, rows[1]['bc_balance'].value)
+        self.assertEqual(200, rows[0]['timestamp'])
+        self.assertEqual(100, rows[1]['timestamp'])
+
+    def test_spark_spend_does_not_use_transparent_input_cost_basis(self):
+        wallet = self.wallet
+        fx = mock.Mock(ccy='USD', timestamp_rate=mock.Mock())
+        with mock.patch.object(wallet, 'get_fiat_value', return_value=None), \
+                mock.patch.object(wallet, 'price_at_timestamp', return_value=Decimal('2')), \
+                mock.patch.object(wallet, 'default_fiat_value', return_value=Decimal('-2')), \
+                mock.patch('electrum_firo.wallet.classify_onchain_tx_type',
+                           return_value=SPARK_SPEND), \
+                mock.patch.object(wallet, 'average_price') as average_price:
+            fields = wallet.get_tx_item_fiat(
+                tx_hash='ab' * 32, amount_sat=-COIN, fx=fx, tx_fee=None)
+
+        average_price.assert_not_called()
+        self.assertTrue(fields['acquisition_price'].value.is_nan())
+        self.assertTrue(fields['capital_gain'].value.is_nan())
+
+    def test_unknown_spark_gain_makes_period_total_unavailable(self):
+        wallet = self.wallet
+        rows = [
+            {
+                'txid': 'transparent', 'timestamp': 100, 'islock': None,
+                'height': 10, 'fee_sat': None, 'tx_type': 0, 'group_data': [],
+                'bc_value': Satoshis(-COIN), 'bc_balance': Satoshis(-COIN),
+            },
+            {
+                'txid': 'spark', 'timestamp': 200, 'islock': None,
+                'height': 11, 'fee_sat': None, 'tx_type': SPARK_SPEND, 'group_data': [],
+                'bc_value': Satoshis(-COIN), 'bc_balance': Satoshis(-2 * COIN),
+            },
+        ]
+        fx = mock.Mock()
+        fx.is_enabled.return_value = True
+        fx.get_history_config.return_value = True
+        fx.ccy = 'USD'
+        fx.timestamp_rate = mock.Mock()
+        fx.historical_value.return_value = Decimal(0)
+
+        def fiat_fields(tx_hash, **kwargs):
+            gain = Decimal(5) if tx_hash == 'transparent' else Decimal('NaN')
+            return {
+                'fiat_value': Fiat(Decimal(-2), 'USD'),
+                'capital_gain': Fiat(gain, 'USD'),
+            }
+
+        with mock.patch.object(wallet, 'get_spark_aware_history', return_value=rows), \
+                mock.patch.object(wallet, 'get_tx_item_fiat', side_effect=fiat_fields), \
+                mock.patch.object(wallet.db, 'get_transaction', return_value=None), \
+                mock.patch.object(wallet, 'get_utxos', return_value=[]), \
+                mock.patch.object(wallet, 'acquisition_price', return_value=Decimal(0)), \
+                mock.patch.object(wallet, 'liquidation_price', return_value=Decimal(0)):
+            history = wallet.get_detailed_history(fx=fx)
+
+        self.assertEqual(Decimal(5), history['transactions'][0]['capital_gain'].value)
+        self.assertTrue(history['transactions'][1]['capital_gain'].value.is_nan())
+        total = history['summary']['flow']['realized_capital_gains'].value
+        self.assertTrue(total.is_nan())
 
     def test_historical_scan_batches_failure_retry_and_restart(self):
         wallet = self.wallet

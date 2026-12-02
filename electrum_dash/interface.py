@@ -147,6 +147,8 @@ class NotificationSession(RPCSession):
         self.cost_hard_limit = 0  # disable aiorpcx resource limits
         self._extended_timeouts = []
         self._base_request_timeout = None
+        self._incoming_size_limit_is_explicit = False
+        self._spark_size_limit_warning_logged = False
 
     async def handle_request(self, request):
         self.maybe_log(f"--> {request}")
@@ -171,12 +173,15 @@ class NotificationSession(RPCSession):
         # aiorpcx. the timeout arg here in most cases should not be set
         msg_id = next(self._msg_counter)
         self.maybe_log(f"<-- {args} {kwargs} (id: {msg_id})")
+        request_timeout = timeout
+        if request_timeout is None and self._extended_timeouts:
+            request_timeout = self._base_request_timeout
         try:
             # note: RPCSession.send_request raises TaskTimeout in case of a timeout.
             # TaskTimeout is a subclass of CancelledError, which is *suppressed* in TaskGroups
             response = await asyncio.wait_for(
                 super().send_request(*args, **kwargs),
-                timeout)
+                request_timeout)
         except (TaskTimeout, asyncio.TimeoutError) as e:
             raise RequestTimedOut(f'request timed out: {args} (id: {msg_id})') from e
         except CodeMessageError as e:
@@ -243,8 +248,12 @@ class NotificationSession(RPCSession):
 
     def default_framer(self):
         # overridden so that max_size can be customized
-        max_size = int(self.interface.network.config.get('network_max_incoming_msg_size',
-                                                         MAX_INCOMING_MSG_SIZE))
+        config = self.interface.network.config
+        configured_max_size = config.get('network_max_incoming_msg_size')
+        self._incoming_size_limit_is_explicit = configured_max_size is not None
+        self._spark_size_limit_warning_logged = False
+        max_size = int(configured_max_size if configured_max_size is not None
+                       else MAX_INCOMING_MSG_SIZE)
         self._incoming_framer = NewlineFramer(max_size=max_size)
         return self._incoming_framer
 
@@ -253,6 +262,16 @@ class NotificationSession(RPCSession):
         It is never lowered again, so a reply in flight cannot race the change."""
         framer = self._incoming_framer
         if 0 < framer.max_size < SPARK_MAX_INCOMING_MSG_SIZE:
+            if self._incoming_size_limit_is_explicit:
+                if not self._spark_size_limit_warning_logged:
+                    self.interface.logger.warning(
+                        'Spark replies may exceed the explicitly configured '
+                        'network_max_incoming_msg_size (%s bytes); increase '
+                        'this setting to at least %s bytes if synchronization '
+                        'fails.',
+                        framer.max_size, SPARK_MAX_INCOMING_MSG_SIZE)
+                    self._spark_size_limit_warning_logged = True
+                return
             framer.max_size = SPARK_MAX_INCOMING_MSG_SIZE
 
 

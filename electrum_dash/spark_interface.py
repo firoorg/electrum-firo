@@ -656,8 +656,8 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
         return rows
 
     async def _fetch_mempool_spark_rows(self):
-        """Returns the rows of unchecked mempool coins and the txids of all
-        Spark transactions in the server's mempool (None if it gave no list)."""
+        """Returns unchecked rows, the server's mempool txids, and txids whose
+        rows were fetched successfully. The checked txids are committed later."""
         try:
             mempool_txids_b64 = await self._large_request(
                 'spark.getmempoolsparktxids')
@@ -665,19 +665,19 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
                           for b64 in (mempool_txids_b64 or [])}
         except Exception as e:
             self.logger.info(f'Spark mempool txid fetch failed: {e!r}')
-            return [], None
+            return [], None, set()
         mempool_txids_hex = set(hex_to_b64)
-        self._mempool_txids_checked &= mempool_txids_hex
         to_check = list(mempool_txids_hex - self._mempool_txids_checked)
         if not to_check:
-            return [], mempool_txids_hex
+            return [], mempool_txids_hex, set()
         try:
             response = await self._large_request(
                 'spark.getmempoolsparktxs', ({'txids': to_check},))
         except Exception as e:
             self.logger.info(f'Spark mempool tx data fetch failed: {e!r}')
-            return [], mempool_txids_hex
+            return [], mempool_txids_hex, set()
         rows = []
+        checked_txids = set()
         for txid_key, data in (response.items()
                                if isinstance(response, dict) else ()):
             # A malformed entry is skipped: the mempool is only a preview, and
@@ -705,8 +705,8 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
                 txid_hex = txid_key
             for coin_b64 in coins:
                 rows.append([coin_b64, txid_b64, context_b64])
-            self._mempool_txids_checked.add(txid_hex)
-        return rows, mempool_txids_hex
+            checked_txids.add(txid_hex)
+        return rows, mempool_txids_hex, checked_txids
 
     async def runFetchAndUpdateSparkAnonSetCacheForGroupId(
             self, groupId, anon_sets, groups, discarded=None):
@@ -741,6 +741,31 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
             if discarded is not None:
                 discarded.add(groupId)
             prevMeta, prevSize = None, 0
+
+        cached_entry = FiroCacheCoordinator._entry(anon_sets, groupId)
+        if (prevMeta and size > prevSize
+                and prevMeta['blockHash'] != blockHash
+                and (cached_entry or {}).get('cache_version')
+                    == SPARK_SET_CACHE_VERSION):
+            cached_versions = (cached_entry or {}).get('versions') or []
+            cached_latest = max(
+                cached_versions, key=lambda version: int(version.get('size', 0)),
+                default=None)
+            cached_rows = (cached_latest or {}).get('coins') or []
+            try:
+                if not cached_rows:
+                    raise SparkServerMisbehaving(
+                        f'Spark group {groupId} cached set has no anchor row')
+                await self._verify_set_block(
+                    cached_latest['block_hash'], cached_rows[-1])
+            except SparkServerMisbehaving as e:
+                self.logger.warning(
+                    f'Spark group {groupId}: cached anchor is no longer '
+                    f'valid ({e}); fetching the whole set again')
+                anon_sets.pop(str(groupId), None)
+                if discarded is not None:
+                    discarded.add(groupId)
+                prevMeta, prevSize = None, 0
 
         entry = FiroCacheCoordinator._entry(anon_sets, groupId)
         cache_version = (entry or {}).get('cache_version')
@@ -1198,7 +1223,8 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
 
             state['firo_spark_cache_set_block_hash_cache'] = groupIdBlockHashMap
 
-            mempool_rows, mempool_txids = await self._fetch_mempool_spark_rows()
+            (mempool_rows, mempool_txids,
+             checked_mempool_txids) = await self._fetch_mempool_spark_rows()
             if mempool_rows:
                 found = await run_in_thread(
                     self._identify_sector, mempool_rows, latestGroupId, view_key_hex)
@@ -1206,9 +1232,15 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
 
             bad_groups = await self._verify_coin_transactions(
                 coins, anon_sets, mempool_txids)
+            unresolved_bad_groups = bad_groups & self._refetched_groups
+            if unresolved_bad_groups:
+                raise SparkServerMisbehaving(
+                    'Spark groups still contain coins associated with '
+                    f'invalid transactions after refetch: '
+                    f'{sorted(unresolved_bad_groups)}')
             # A cached row that names the wrong transaction hides the coin, so
-            # its group is fetched again by the next refresh. Once per server:
-            # if its own rows are the wrong ones, asking again changes nothing.
+            # its group is fetched again by the next refresh. A second failure
+            # for the same group is handled as server misbehavior above.
             refetch = bad_groups - self._refetched_groups
             self._refetched_groups |= refetch
             for gid in refetch:
@@ -1224,7 +1256,7 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
 
             state['chain_height'] = local_height
             state['chain_tip_hash'] = tip_hash
-            state['scan_complete'] = not more_groups_pending and not refetch
+            state['scan_complete'] = not more_groups_pending and not bad_groups
             state.pop('groups', None)
             state.pop('used_tags_count', None)
             if not rolled_back:
@@ -1235,6 +1267,9 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
             self.wallet.db.put('spark_scan_state', _deepcopy_db_val(state))
             self.wallet.db.put('spark_coins', _deepcopy_db_val(coins))
             await self._save_spark_db()
+            if mempool_txids is not None:
+                self._mempool_txids_checked.intersection_update(mempool_txids)
+            self._mempool_txids_checked.update(checked_mempool_txids)
             await self._update_pending_spark_spends()
             await self._import_missing_spark_spend_transactions()
             await self._notify_wallet_updated()
@@ -1462,18 +1497,21 @@ class SparkInterfaceMixin:
                 nChange = nValueIn - nValueToSelect
                 mint_output = PartialTxOutput(scriptpubkey=script, value=cAmount)
                 vout = [mint_output]
+                mintChangeAddress = changeAddress
                 # What this transaction pays as fee: the amount set aside for
                 # it, plus a leftover too small to come back as change.
                 nFeePaid = nFeeRet
                 if 0 < nChange < dust:
                     nFeePaid += nChange
                 elif nChange:
-                    if not changeAddress:
-                        raise RuntimeError(_('No change address'))
+                    if not mintChangeAddress:
+                        if self.use_change:
+                            raise RuntimeError(_('No change address'))
+                        mintChangeAddress = setCoins[0].address
                     vout.insert(
                         random.randint(0, len(vout)),
                         PartialTxOutput.from_address_and_value(
-                            changeAddress, nChange))
+                            mintChangeAddress, nChange))
 
                 for c in setCoins:
                     c.nsequence = MINT_INPUT_SEQUENCE
@@ -1514,7 +1552,8 @@ class SparkInterfaceMixin:
                     f'expected={nFeePaid}, actual={actualFee}')
                 raise ValueError(_('Spark mint fee accounting mismatch'))
             vSize = built_tx.estimated_size()
-            if nFeePaid < vSize:
+            fee_probe = fee == 0
+            if nFeePaid < vSize and not fee_probe:
                 _logger.warning(
                     f'Fee rate below 1 sat/byte minimum relay fee: '
                     f'fee={nFeePaid} sats, vSize={vSize} bytes')
@@ -1556,6 +1595,9 @@ class SparkInterfaceMixin:
         sparkMints = self._createSparkMintTransactions(
             availableUtxos=availableUtxos, address=spark_address, value=amount,
             subtractFeeFromAmount=funds == amount, fee=fee)
+        if fee == 0:
+            for tx in sparkMints:
+                tx._spark_fee_probe = True
         first = sparkMints[0]
         if len(sparkMints) > 1:
             first.sparkMints = sparkMints[1:]
@@ -1567,6 +1609,9 @@ class SparkInterfaceMixin:
 
     def confirmSparkMintTransactions(self, sparkMints: Sequence[PartialTransaction],
                                      password=None) -> None:
+        if any(getattr(tx, '_spark_fee_probe', False) for tx in sparkMints):
+            raise ValueError(
+                _('Set a valid network fee before signing a Spark mint.'))
         for tx in sparkMints:
             self.sign_transaction(tx, password)
 
@@ -1622,7 +1667,7 @@ class SparkInterfaceMixin:
         isSendAll = txAmount == available
 
         serializedCoins = _ffi_spend_coins(coins)
-        coverSets = self.get_spark_cover_sets()
+        coverSets = self.get_spark_cover_sets(coins)
         if not coverSets:
             raise RuntimeError(_('Spark anonymity set is not ready yet.'))
 

@@ -1277,10 +1277,12 @@ class AddressSynchronizer(Logger):
             out.append(dict(coin, height=height))
         return out
 
-    def get_spark_cover_sets(self) -> list:
+    def get_spark_cover_sets(self, coins=None) -> list:
         """The cached anonymity set of each group that holds a spendable coin."""
+        if coins is None:
+            coins = self.get_spark_spendable_coins()
         own_heights = {}
-        for coin in self.get_spark_spendable_coins():
+        for coin in coins:
             gid = int(coin['group_id'])
             own_heights[gid] = max(own_heights.get(gid, 0), int(coin['height']))
         # One copy of the cached sets serves every group.
@@ -1290,7 +1292,9 @@ class AddressSynchronizer(Logger):
             info = FiroCacheCoordinator.getLatestSetInfoForGroupId(anon_sets, groupId)
             resultSet = FiroCacheCoordinator.getSetCoinsForGroupId(anon_sets, groupId)
             if not resultSet:
-                continue
+                raise RuntimeError(_(
+                    'Spark anonymity set for group {} is not ready yet, '
+                    'please wait for synchronization.').format(groupId))
             if info is None:
                 raise RuntimeError(
                     'The `info` should never be null here')
