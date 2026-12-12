@@ -10,7 +10,7 @@ export PATH="$PY38BINDIR:$PATH"
 if [[ -n $GITHUB_REF ]]; then
     PIP_CMD="sudo -H $PY38BINDIR/python3 -m pip"
 else
-    python3 -m virtualenv env
+    "$PY38BINDIR/python3" -m virtualenv env
     source env/bin/activate
     PIP_CMD="pip"
 fi

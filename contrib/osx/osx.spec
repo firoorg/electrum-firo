@@ -3,7 +3,7 @@ import os
 import os.path
 import sys
 from PyInstaller.utils.hooks import (collect_data_files, collect_submodules,
-                                     collect_dynamic_libs)
+                                     collect_dynamic_libs, copy_metadata)
 
 
 for i, x in enumerate(sys.argv):
@@ -72,6 +72,7 @@ datas += collect_data_files('trezorlib')
 datas += collect_data_files('safetlib')
 datas += collect_data_files('btchip')
 datas += collect_data_files('keepkeylib')
+datas += copy_metadata('slip10')
 
 # Add libusb so Trezor and Safe-T mini will work
 binaries = []
