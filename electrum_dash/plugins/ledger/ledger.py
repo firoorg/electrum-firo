@@ -1,5 +1,6 @@
 from struct import pack, unpack
 import hashlib
+import os
 import sys
 import traceback
 from typing import Optional, Tuple
@@ -44,19 +45,19 @@ try:
     from btchip.bitcoinVarint import writeVarint
     btchip.setAlternateCoinVersions = setAlternateCoinVersions
     BTCHIP = True
-    BTCHIP_DEBUG = False
+    # Set ELECTRUM_LEDGER_DEBUG=1 to log APDU headers and status words.
+    BTCHIP_DEBUG = os.environ.get('ELECTRUM_LEDGER_DEBUG', '') not in ('', '0')
 
     class LoggingHIDDongleHIDAPI(HIDDongleHIDAPI):
-        """Logs every APDU exchanged with the device at debug level."""
+        """Log APDU headers and status words without logging payloads."""
         def exchange(self, apdu, timeout=20000):
-            _logger.debug(f'ledger apdu => {bytes(apdu).hex()}')
+            header = bytes(apdu[:5]).hex()
             try:
                 response = super().exchange(apdu, timeout)
             except BTChipException as e:
-                sw = f'{e.sw:04x}' if isinstance(e.sw, int) else e.sw
-                _logger.debug(f'ledger apdu <= error sw={sw} ({e.message})')
+                _logger.info(f'ledger apdu {header} <= sw={e.sw:04x}')
                 raise
-            _logger.debug(f'ledger apdu <= {bytes(response).hex()} sw=9000')
+            _logger.info(f'ledger apdu {header} <= sw=9000 ({len(response)} bytes)')
             return response
 except ImportError as e:
     if not (isinstance(e, ModuleNotFoundError) and e.name == 'btchip'):
@@ -663,7 +664,7 @@ class Ledger_KeyStore(Hardware_KeyStore):
                 self.handler.show_error(_('Signing was rejected by your Ledger device (error 6985).'))
                 return
             elif e.sw == 0x6d00:
-                self.logger.exception(f'sign_transaction: instruction not supported (sw={e.sw:04x})')
+                self.logger.info(f'sign_transaction: instruction not supported (sw={e.sw:04x})')
                 self.give_error(_('Your Ledger device rejected the signing request (error 6d00). '
                                   'Make sure the Firo app is open on the device and Ledger Live is closed.'), True)
             elif e.sw == 0x6982:
@@ -821,7 +822,9 @@ class LedgerPlugin(HW_PluginBase):
         dev = hid.device()
         dev.open_path(device.path)
         dev.set_nonblocking(True)
-        return LoggingHIDDongleHIDAPI(dev, ledger, BTCHIP_DEBUG)
+        if BTCHIP_DEBUG:
+            return LoggingHIDDongleHIDAPI(dev, ledger)
+        return HIDDongleHIDAPI(dev, ledger)
 
     @runs_in_hwd_thread
     def create_client(self, device, handler):
