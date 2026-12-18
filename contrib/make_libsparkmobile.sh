@@ -17,10 +17,16 @@ LIBSPARKMOBILE_DEFAULT_REPO_REF="initial-import"
 LIBSPARKMOBILE_DEFAULT_REPO_COMMIT="a16d1d9bb3cc442ed472d7b7daff6a3065f47d24"
 
 LIBSPARKMOBILE_REPO_URL="${LIBSPARKMOBILE_REPO_URL:-$LIBSPARKMOBILE_DEFAULT_REPO_URL}"
-LIBSPARKMOBILE_REPO_REF="${LIBSPARKMOBILE_REPO_REF:-$LIBSPARKMOBILE_DEFAULT_REPO_REF}"
-LIBSPARKMOBILE_REPO_COMMIT="${LIBSPARKMOBILE_REPO_COMMIT:-$LIBSPARKMOBILE_DEFAULT_REPO_COMMIT}"
-
-fetch_target="${LIBSPARKMOBILE_REPO_COMMIT:-$LIBSPARKMOBILE_REPO_REF}"
+if [ -n "${LIBSPARKMOBILE_REPO_COMMIT:-}" ]; then
+    fetch_target="$LIBSPARKMOBILE_REPO_COMMIT"
+    expected_commit="$LIBSPARKMOBILE_REPO_COMMIT"
+elif [ -n "${LIBSPARKMOBILE_REPO_REF:-}" ]; then
+    fetch_target="$LIBSPARKMOBILE_REPO_REF"
+    expected_commit=""
+else
+    fetch_target="$LIBSPARKMOBILE_DEFAULT_REPO_COMMIT"
+    expected_commit="$LIBSPARKMOBILE_DEFAULT_REPO_COMMIT"
+fi
 [ -n "$fetch_target" ] || fail "No electrum_libsparkmobile ref or commit to fetch"
 
 is_our_clone() {
@@ -41,17 +47,16 @@ if ! is_our_clone; then
 fi
 
 info "Fetching electrum_libsparkmobile ($fetch_target)..."
-git -C "$LIBSPARK_DIR" fetch --force --tags origin "$fetch_target" \
-    || git -C "$LIBSPARK_DIR" fetch --force --tags origin
+git -C "$LIBSPARK_DIR" fetch --force --tags origin "$fetch_target"
 git -C "$LIBSPARK_DIR" reset --hard --quiet FETCH_HEAD
 
 head=$(git -C "$LIBSPARK_DIR" rev-parse HEAD)
-if [ -n "$LIBSPARKMOBILE_REPO_COMMIT" ]; then
-    [ "$head" = "$LIBSPARKMOBILE_REPO_COMMIT" ] \
-        || fail "electrum_libsparkmobile is at $head but $LIBSPARKMOBILE_REPO_COMMIT was pinned"
+if [ -n "$expected_commit" ]; then
+    [ "$head" = "$expected_commit" ] \
+        || fail "electrum_libsparkmobile is at $head but $expected_commit was pinned"
     info "electrum_libsparkmobile: verified pinned commit $head"
 else
-    info "electrum_libsparkmobile: tracking '$LIBSPARKMOBILE_REPO_REF', now at $head (branch tip, not a pinned commit)"
+    info "electrum_libsparkmobile: tracking '$fetch_target', now at $head (branch tip, not a pinned commit)"
 fi
 
 if [ ! -d "$SRC_DIR" ]; then

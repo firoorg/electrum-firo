@@ -828,11 +828,23 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
                            and all(isinstance(x, str) for x in r)
                            for r in tag_rows)):
             raise SparkServerMisbehaving('bad spark used coin tags reply')
-        hashes = await run_in_thread(
-            libsparkmobile.hash_tags,
-            [self._decode_b64(row[0]) for row in tag_rows])
-        return [(tag_hash, self._decode_b64(row[1])[::-1].hex())
-                for tag_hash, row in zip(hashes, tag_rows)]
+        try:
+            decoded_tags = [self._decode_b64(row[0]) for row in tag_rows]
+            decoded_txids = [self._decode_b64(row[1]) for row in tag_rows]
+        except Exception as e:
+            raise SparkServerMisbehaving(
+                'malformed spark used coin tags reply') from e
+        if (any(len(tag) != 34 for tag in decoded_tags)
+                or any(len(txid) != 32 for txid in decoded_txids)):
+            raise SparkServerMisbehaving(
+                'malformed spark used coin tags reply')
+        try:
+            hashes = await run_in_thread(libsparkmobile.hash_tags, decoded_tags)
+        except ValueError as e:
+            raise SparkServerMisbehaving(
+                'malformed spark used coin tags reply') from e
+        return [(tag_hash, txid[::-1].hex())
+                for tag_hash, txid in zip(hashes, decoded_txids)]
 
     async def runFetchAndUpdateSparkUsedCoinTags(self, used_tags) -> bool:
         """Appends the server's new used tags to `used_tags`. Returns True if
@@ -1035,7 +1047,15 @@ class SparkSynchronizer(NetworkJobOnDefaultServer):
             txid = self._decode_b64(newest_row[1])[::-1].hex()
         except Exception:
             raise SparkServerMisbehaving(f'bad spark set block hash {blockHash!r}')
-        data = await self._request('blockchain.transaction.get', (txid, True))
+        try:
+            data = await self._request(
+                'blockchain.transaction.get', (txid, True))
+        except RPCError as e:
+            if _is_tx_not_found_error(e):
+                raise SparkServerMisbehaving(
+                    f'spark set block {block_hash_hex} references unknown '
+                    f'transaction {txid}') from e
+            raise
         height = data.get('height') if isinstance(data, dict) else None
         if not isinstance(height, int) or height <= 0:
             raise SparkServerMisbehaving(
