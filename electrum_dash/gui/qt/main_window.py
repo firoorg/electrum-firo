@@ -298,7 +298,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         central_widget.setObjectName("central_widget")
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
-        vbox.addWidget(self.create_balance_panel())
+        self.create_balance_panel()
         vbox.addWidget(tabs)
         vbox.addWidget(coincontrol_sb)
 
@@ -1061,6 +1061,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         elif not self.wallet.up_to_date:
             # this updates "synchronizing" progress
             self.update_status()
+            self.update_balances()
         # resolve aliases
         # FIXME this is a blocking network call that has a timeout of 5 sec
         self.payto_e.resolve()
@@ -1187,8 +1188,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
     def create_balance_panel(self):
         panel = QWidget()
         panel.setObjectName('wallet_balances')
-        grid = QGridLayout(panel)
-        grid.setColumnStretch(2, 1)
+        row = QHBoxLayout(panel)
+        row.setContentsMargins(8, 0, 8, 0)
+        row.setSpacing(10)
         self.spark_balance_name = QLabel(_('Spark (private)'))
         self.spark_available_label = QLabel()
         self.spark_detail_label = QLabel()
@@ -1197,24 +1199,37 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         self.transparent_detail_label = QLabel()
         self.transparent_detail_label.setWordWrap(True)
         self.spark_detail_label.setWordWrap(True)
-        for row, labels in enumerate((
-                (self.spark_balance_name, self.spark_available_label, self.spark_detail_label),
-                (self.transparent_balance_name, self.transparent_available_label, self.transparent_detail_label))):
-            for column, (label, name) in enumerate(zip(labels, ('balance_name', 'balance_available', 'balance_detail'))):
-                label.setObjectName(name)
+        for name, amount, detail in (
+                (self.transparent_balance_name, self.transparent_available_label, self.transparent_detail_label),
+                (self.spark_balance_name, self.spark_available_label, self.spark_detail_label)):
+            for label, object_name in ((name, 'balance_name'), (amount, 'balance_available'), (detail, 'balance_detail')):
+                label.setObjectName(object_name)
                 label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-                grid.addWidget(label, row, column)
+            row.addWidget(name)
+            row.addWidget(amount)
+            row.addWidget(detail)
+            if name is self.transparent_balance_name:
+                self.transparent_sync_label = QLabel()
+                self.transparent_sync_label.setObjectName('balance_sync')
+                row.addWidget(self.transparent_sync_label)
+            else:
+                self.spark_sync_label = QLabel()
+                self.spark_sync_label.setObjectName('balance_sync')
+                row.addWidget(self.spark_sync_label)
+            if name is self.transparent_balance_name:
+                row.addSpacing(12)
         self.enable_spark_button = QPushButton()
         self.enable_spark_button.clicked.connect(self.init_spark_session)
-        grid.addWidget(self.enable_spark_button, 0, 3)
+        row.addWidget(self.enable_spark_button)
         self.move_to_spark_button = QPushButton(_('Move to Spark'))
         self.move_to_spark_button.clicked.connect(self.move_to_spark)
-        grid.addWidget(self.move_to_spark_button, 1, 3)
+        row.addWidget(self.move_to_spark_button)
         self.balance_details_button = QPushButton(_('Details'))
         self.balance_details_button.setAccessibleName(_('Balance details'))
         self.balance_details_button.clicked.connect(self.show_balance_details)
-        grid.addWidget(self.balance_details_button, 0, 2, 2, 1, Qt.AlignRight)
+        row.addWidget(self.balance_details_button)
         self.update_balances()
+        self.statusBar().addWidget(panel, 1)
         return panel
 
     def show_balance_details(self):
@@ -1232,20 +1247,14 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
             self.update_balance_layout()
 
     def update_balance_layout(self):
-        compact = self.width() < self.fontMetrics().averageCharWidth() * 90
-        self.spark_available_label.setWordWrap(compact)
-        self.transparent_available_label.setWordWrap(compact)
-        grid = self.balance_details_button.parentWidget().layout()
-        grid.setColumnStretch(1, int(compact))
-        grid.setColumnStretch(2, int(not compact))
+        compact = True
+        self.spark_available_label.setWordWrap(False)
+        self.transparent_available_label.setWordWrap(False)
         has_spark_detail = not self.spark_balance_name.isHidden() and bool(self.spark_detail_label.text())
         has_transparent_detail = bool(self.transparent_detail_label.text())
         self.spark_detail_label.setVisible(has_spark_detail and not compact)
         self.transparent_detail_label.setVisible(has_transparent_detail and not compact)
         self.balance_details_button.setVisible(compact and (has_spark_detail or has_transparent_detail))
-        qr_size = 140 if self.height() < 480 else 186
-        if self.receive_qr.width() != qr_size:
-            self.receive_qr.setFixedSize(qr_size, qr_size)
 
     def update_balances(self):
         from electrum_firo import libsparkmobile
@@ -1253,6 +1262,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         eligible = wallet.can_use_spark()
         for widget in (self.spark_balance_name, self.spark_available_label, self.spark_detail_label):
             widget.setVisible(eligible)
+        self.spark_sync_label.setVisible(eligible)
         enabled = wallet.spark_enabled
         self.enable_spark_button.setVisible(eligible and libsparkmobile.is_available() and not enabled)
         self.move_to_spark_button.setVisible(enabled)
@@ -1293,6 +1303,10 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         coins = self.get_coins(wallet_wide=True)
         available = sum(coin.value_sats() for coin in coins)
         self.transparent_available_label.setText(_('{} available').format(self.format_amount_and_units(available)))
+        transparent_syncing = not wallet.up_to_date
+        self.transparent_sync_label.setText(_('Syncing') if transparent_syncing else _('Synced'))
+        self.transparent_sync_label.setToolTip(_('Transparent wallet synchronization'))
+        self.transparent_sync_label.setStyleSheet('QLabel { color: #b7791f; }' if transparent_syncing else 'QLabel { color: #398a4a; }')
         details = []
         if pending:
             details.append(_('{} unconfirmed').format(self.config.format_amount_and_units(pending)))
@@ -1302,6 +1316,19 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         if total != available or pending:
             details.append(_('{} total').format(self.config.format_amount_and_units(total)))
         self.transparent_detail_label.setText(' · '.join(details))
+        spark_scan_status = wallet.get_spark_scan_status() if wallet.spark_enabled else 'disabled'
+        spark_syncing = bool(wallet.spark_synchronizer and wallet.spark_synchronizer.syncing)
+        if spark_scan_status == 'complete':
+            spark_sync_text = _('Synced')
+        elif spark_syncing:
+            spark_sync_text = _('Syncing')
+        elif spark_scan_status == 'retrying':
+            spark_sync_text = _('Retrying')
+        else:
+            spark_sync_text = _('Waiting')
+        self.spark_sync_label.setText(spark_sync_text)
+        self.spark_sync_label.setToolTip(_('Spark wallet synchronization'))
+        self.spark_sync_label.setStyleSheet('QLabel { color: #b7791f; }' if spark_syncing else 'QLabel { color: #398a4a; }')
         self.move_to_spark_button.setEnabled(available > 0)
         self.update_balance_layout()
 
