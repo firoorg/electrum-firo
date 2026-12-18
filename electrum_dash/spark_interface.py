@@ -1306,6 +1306,10 @@ class SparkInterfaceMixin:
             return {}
         return _deepcopy_db_val(book)
 
+    def get_spark_receiving_addresses(self) -> List[str]:
+        return [entry['address'] for entry in self._spark_address_book().values()
+                if entry.get('address') and entry.get('subtype', 'receiving') == 'receiving']
+
     def is_spark_receiving_address(self, address: str) -> bool:
         address = address.lower()
         if address == self.getCurrentReceivingSparkAddress():

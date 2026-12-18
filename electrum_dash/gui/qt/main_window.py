@@ -1687,6 +1687,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
             self.receive_help.setText(_('The recipient address and payment amount are hidden on-chain for Spark-to-Spark payments.'))
             try:
                 self.receive_address_e.setText(self.wallet.getCurrentReceivingSparkAddress())
+                if hasattr(self, 'address_list'):
+                    self.address_list.update()
             except Exception as e:
                 self.show_error(str(e))
         else:
@@ -1732,6 +1734,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
             self.show_error(_('Error generating Spark address') + ':\n' + str(e))
             return
         self.receive_address_e.setText(addr)
+        self.address_list.update()
 
     def create_bitcoin_request(self, amount: int, message: str, expiration: int) -> Optional[str]:
         addr = self.wallet.get_unused_address()
@@ -3069,8 +3072,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         l.setObjectName("addresses_container")
         toolbar = l.create_toolbar(self.config)
         tab =  self.create_list_tab(l, toolbar)
-        toolbar_shown = bool(self.config.get('show_toolbar_addresses', True))
-        l.show_toolbar(toolbar_shown)
+        l.show_toolbar(True)
         return tab
 
     def create_utxo_tab(self):
