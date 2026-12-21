@@ -78,7 +78,7 @@ class TestCommands(ElectrumTestCase):
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_encrypt_decrypt(self, mock_save_db):
-        wallet = restore_wallet_from_text('p2pkh:XJvTzLoBy3jPMZFSTzK6KqTiNR3n5xbreSScEy7u9C8fEf1GZG3X',
+        wallet = restore_wallet_from_text('p2pkh:YCQFRJxb1yEDCfL3nSgT6t2ds2Fh6UEDd6BPbhCU64evveFKaFKN',
                                           path='if_this_exists_mocking_failed_648151893',
                                           config=self.config)['wallet']
         cmds = Commands(config=self.config)
@@ -89,7 +89,7 @@ class TestCommands(ElectrumTestCase):
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_export_private_key_imported(self, mock_save_db):
-        wallet = restore_wallet_from_text('p2pkh:XGx8LpkmLRv9RiMvpYx965BCaQKQbeMVVqgAh7B5SQVdosQiKJ4i p2pkh:XEn9o6oayjsRmoEQwDbvkrWVvjRNqPj3xNskJJPAKraJTrWuutwd',
+        wallet = restore_wallet_from_text('p2pkh:YARumnvAPMQyGpSY91KVs7k851XKc9yrUVQx3qFePH1uVrdUJaB1 p2pkh:Y8FwE4xz2fNFcuK2FfyHXu5RRLdHquMQw2cXf2TjGj6a9qhL4dVW',
                                           path='if_this_exists_mocking_failed_648151893',
                                           config=self.config)['wallet']
         cmds = Commands(config=self.config)
@@ -97,14 +97,14 @@ class TestCommands(ElectrumTestCase):
         with self.assertRaises(Exception):
             cmds._run('getprivatekeys', ("asdasd",), wallet=wallet)  # invalid addr, though might raise "not in wallet"
         with self.assertRaises(Exception):
-            cmds._run('getprivatekeys', ("XdDHzW6aTeuQsraNXeEsPy5gAv1nUz7Y7Q",), wallet=wallet)  # not in wallet
-        self.assertEqual("p2pkh:XEn9o6oayjsRmoEQwDbvkrWVvjRNqPj3xNskJJPAKraJTrWuutwd",
-                         cmds._run('getprivatekeys', ("Xci5KnMVkHrqBQk9cU4jwmzJfgaTPopHbz",), wallet=wallet))
+            cmds._run('getprivatekeys', ("a3Euu9tJijgfnTQtgAEnJiiPwwZSnUVjK8",), wallet=wallet)  # not in wallet
+        self.assertEqual("p2pkh:Y8FwE4xz2fNFcuK2FfyHXu5RRLdHquMQw2cXf2TjGj6a9qhL4dVW",
+                         cmds._run('getprivatekeys', ("a2jhES9E1Ne661afkz4erXd2Si87fZbjAJ",), wallet=wallet))
         # list of addresses tests
         with self.assertRaises(Exception):
-            cmds._run('getprivatekeys', (['XmQ3Tn67Fgs7bwNXthtiEnBFh7ZeDG3aw2', 'asd'],), wallet=wallet)
-        self.assertEqual(['p2pkh:XGx8LpkmLRv9RiMvpYx965BCaQKQbeMVVqgAh7B5SQVdosQiKJ4i', 'p2pkh:XEn9o6oayjsRmoEQwDbvkrWVvjRNqPj3xNskJJPAKraJTrWuutwd'],
-                         cmds._run('getprivatekeys', (['XmQ3Tn67Fgs7bwNXthtiEnBFh7ZeDG3aw2', 'Xci5KnMVkHrqBQk9cU4jwmzJfgaTPopHbz'],), wallet=wallet))
+            cmds._run('getprivatekeys', (['aBRfNRsqWmeNWYD43Dtd9XoyU97JWNpUcs', 'asd'],), wallet=wallet)
+        self.assertEqual(['p2pkh:YARumnvAPMQyGpSY91KVs7k851XKc9yrUVQx3qFePH1uVrdUJaB1', 'p2pkh:Y8FwE4xz2fNFcuK2FfyHXu5RRLdHquMQw2cXf2TjGj6a9qhL4dVW'],
+                         cmds._run('getprivatekeys', (['aBRfNRsqWmeNWYD43Dtd9XoyU97JWNpUcs', 'a2jhES9E1Ne661afkz4erXd2Si87fZbjAJ'],), wallet=wallet))
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
     def test_export_private_key_deterministic(self, mock_save_db):
@@ -117,14 +117,14 @@ class TestCommands(ElectrumTestCase):
         with self.assertRaises(Exception):
             cmds._run('getprivatekeys', ("asdasd",), wallet=wallet)  # invalid addr, though might raise "not in wallet"
         with self.assertRaises(Exception):
-            cmds._run('getprivatekeys', ("XdDHzW6aTeuQsraNXeEsPy5gAv1nUz7Y7Q",), wallet=wallet)  # not in wallet
-        self.assertEqual("p2pkh:XE5VEmWKQRK5N7kQMfw6KqoRp3ExKWgaeCKsxsmDFBxJJBgdQdTH",
-                         cmds._run('getprivatekeys', ("XvmHzyQe8QWbvv17wc1PPMyJgaomknSp7W",), wallet=wallet))
+            cmds._run('getprivatekeys', ("a3Euu9tJijgfnTQtgAEnJiiPwwZSnUVjK8",), wallet=wallet)  # not in wallet
+        self.assertEqual("p2pkh:Y7ZGfjfiTLouDDq1g8JT6tNMJeSsL2Jwcr4fKbqnC4UZzAxgaCUF",
+                         cmds._run('getprivatekeys', ("aLnuudCNPVHrqWqe681JJ7c2TcMS3ExJ7r",), wallet=wallet))
         # list of addresses tests
         with self.assertRaises(Exception):
-            cmds._run('getprivatekeys', (['XvmHzyQe8QWbvv17wc1PPMyJgaomknSp7W', 'asd'],), wallet=wallet)
-        self.assertEqual(['p2pkh:XE5VEmWKQRK5N7kQMfw6KqoRp3ExKWgaeCKsxsmDFBxJJBgdQdTH', 'p2pkh:XGtpLmVGmaRnfvRvd4qxSeE7PqJoi9FUfkgPKD24PeoJsZCh1EXg'],
-                         cmds._run('getprivatekeys', (['XvmHzyQe8QWbvv17wc1PPMyJgaomknSp7W', 'XoEUKPPiPETff1S4oQmo4HGR1rYrRAX6uT'],), wallet=wallet))
+            cmds._run('getprivatekeys', (['aLnuudCNPVHrqWqe681JJ7c2TcMS3ExJ7r', 'asd'],), wallet=wallet)
+        self.assertEqual(['p2pkh:Y7ZGfjfiTLouDDq1g8JT6tNMJeSsL2Jwcr4fKbqnC4UZzAxgaCUF', 'p2pkh:YANbmjefpVvcX2WXwXDKDgo2tSWiiesqeQRAfw6dLXKaZYJZ2UYR'],
+                         cmds._run('getprivatekeys', (['aLnuudCNPVHrqWqe681JJ7c2TcMS3ExJ7r', 'aDG6E3BSeKEvZcGawvmhy2u8nt6WcwtSNb'],), wallet=wallet))
 
 
 class TestCommandsTestnet(TestCaseForTestnet):
@@ -163,12 +163,12 @@ class TestCommandsTestnet(TestCaseForTestnet):
                     "prevout_hash": "9d221a69ca3997cbeaf5624d723e7dc5f829b1023078c177d37bdae95f37c539",
                     "prevout_n": 1,
                     "value_sats": 1000000,
-                    "privkey": "p2pkh:cVDXzzQg6RoCTfiKpe8MBvmm5d5cJc6JLuFApsFDKwWa6F5TVHpD"
+                    "privkey": "p2pkh:UVuV8Gx6e8KmqizqxYp8CXfTeAEPE1T3Z3c8cLY6p6p8tNE84oNC"
                 }
             ],
             "outputs": [
                 {
-                    "address": "yVMyvBvALMa12EJaqhEwu4tJ5h4tWcn9Yz",
+                    "address": "TK1k53ZZ5ppHgir61EG3XfUHsrk9BmZ2vo",
                     "value_sats": 990000
                 }
             ]
@@ -184,13 +184,13 @@ class TestCommandsTestnet(TestCaseForTestnet):
                     "prevout_hash": "9d221a69ca3997cbeaf5624d723e7dc5f829b1023078c177d37bdae95f37c539",
                     "prevout_n": 1,
                     "value_sats": 1000000,
-                    "privkey": "p2pkh:cVDXzzQg6RoCTfiKpe8MBvmm5d5cJc6JLuFApsFDKwWa6F5TVHpD",
+                    "privkey": "p2pkh:UVuV8Gx6e8KmqizqxYp8CXfTeAEPE1T3Z3c8cLY6p6p8tNE84oNC",
                     "nsequence": 0xfffffffd
                 }
             ],
             "outputs": [
                 {
-                    "address": "yVMyvBvALMa12EJaqhEwu4tJ5h4tWcn9Yz",
+                    "address": "TK1k53ZZ5ppHgir61EG3XfUHsrk9BmZ2vo",
                     "value_sats": 990000
                 }
             ]
@@ -206,11 +206,11 @@ class TestCommandsTestnet(TestCaseForTestnet):
                                           path='if_this_exists_mocking_failed_648151893',
                                           config=self.config)['wallet']
         cmds = Commands(config=self.config)
-        self.assertEqual("p2pkh:cRVRdGfHrP9zb3cNTT1HGoG9JPcZfvjBMqUa2vTDMGDnKG1dNu24",
+        self.assertEqual("p2pkh:USBNkZCiQ5gZy6ttbMh4HQ9qrvmLbL5vZyqXpPk6qRXM7PH2UAz8",
                          cmds._run('getprivatekeyforpath', ([0, 10000],), wallet=wallet))
-        self.assertEqual("p2pkh:cRVRdGfHrP9zb3cNTT1HGoG9JPcZfvjBMqUa2vTDMGDnKG1dNu24",
+        self.assertEqual("p2pkh:USBNkZCiQ5gZy6ttbMh4HQ9qrvmLbL5vZyqXpPk6qRXM7PH2UAz8",
                          cmds._run('getprivatekeyforpath', ("m/0/10000",), wallet=wallet))
-        self.assertEqual("p2pkh:cS2exaULytoQ9CR89QHJDMg82NWKZ6f8rFboU7LGbHhdUMXxpPcd",
+        self.assertEqual("p2pkh:USic5s1mXbKyXFheHJy5DxZpauf6UW1t4PxmFadA5T1CGUqeGYzY",
                          cmds._run('getprivatekeyforpath', ("m/5h/100000/88h/7",), wallet=wallet))
 
     @mock.patch.object(wallet.Abstract_Wallet, 'save_db')
@@ -228,7 +228,7 @@ class TestCommandsTestnet(TestCaseForTestnet):
         cmds = Commands(config=self.config)
         tx_str = cmds._run(
             'payto', (),
-            destination="yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3",
+            destination="TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa",
             amount="0.00123456",
             feerate=1000,
             locktime=1972344,
@@ -236,7 +236,7 @@ class TestCommandsTestnet(TestCaseForTestnet):
 
         tx = tx_from_any(tx_str)
         self.assertEqual(2, len(tx.outputs()))
-        txout = TxOutput.from_address_and_value("yR41Y7aXsoYCSugFhXJ2DU5asRtW1rpzV3", 123456)
+        txout = TxOutput.from_address_and_value("TEhmgyDvdGnV7QDks4K7r4fafbZkgz9HNa", 123456)
         self.assertTrue(txout in tx.outputs())
         self.assertEqual("02000000014fbfe3c4e8726eb39928567c525b53afc69e2e7943c4ba525c0d693b1a740423000000006a4730440220234aa5fe38e0d99013fb1427a0998560f513b26c37a1e53540da5b9b7859c0540220316735a04e115941b3f62e54f7f30473bf44c483eef335e702d542b8d6e81f3e0121025837acda77e6b2295e03c50c356057e3f2ec8d6c498ba9351618ee913510daa3feffffff0240e20100000000001976a91433ed429c95e392a27f1194b400b07cff5167284588ac8a320500000000001976a9144ee5b85791f50a4270ad7277ff307fd66f7254e188ac78181e00",
                          tx_str)
@@ -248,7 +248,7 @@ class TestCommandsTestnet(TestCaseForTestnet):
         cmds = Commands(config=self.config)
         unsigned_tx = "cHNidP8BAFUCAAAAAfYPG8xEZIPSCFUQvT9hKSebChcHfRf44VBKdvCv+BvUAQAAAAD+////AVtGSgAAAAAAGXapFHbdRv3NIGILeiru0ElFh/yu1oXmiKxePwcAAAEA/SUBAgAAAAF895Ja488aAx4I7yq55Jxlr50rK3fkjjIx3Uxsgh7Z8wAAAABqRzBEAiBAE2MpeZYzp5QC2J7V9/KfvF7uQk/XcUs8YI9K+12zBAIgex7/mvNPvdj91u7WFnCMSJZAHxMW1XGvPD815CbeJ3wBIQK8Z9v+zCc0HugaBAKfsufI4SgHicvnhb2rbgZz8ceFuf7///8EQJwAAAAAAAAZdqkU+InI3CUUVo7OLrKa7Q7hZ6qArceIrHtHSgAAAAAAGXapFMXi0i9hMWlau5GQFeiPwlJxs4dQiKzklpgAAAAAABl2qRQjqj1H4J1g4HSr2IvCdVOedvNkQIis5JaYAAAAAAAZdqkU+gvqRTG5zwueDUbg7AZ1AQmAF9aIrJ01BwAiBgK8Z9v+zCc0HugaBAKfsufI4SgHicvnhb2rbgZz8ceFuQzZ3FryAAAAAAAAAAAAIgIDJgOS9iOn/pO/96NpC3pK5xamEiGEQs3wIF/8r9G1G+MM2dxa8gAAAAAIAAAAAA=="
         assert not tx_from_any(unsigned_tx).is_complete()
-        privkey = "cVigSP6aKjWJVX9Gp1fGMLJyCbuxYWaMBVQyjUt5mL17WhMH53e6"
+        privkey = "UWQdZfdzsS2ssaRnwvM3MwCfm94jTuw6PdmwWxAyFVJgJpbW93hV"
         tx_str = cmds._run('signtransaction_with_privkey', (), tx=unsigned_tx, privkey=privkey)
         self.assertEqual(tx_str,
                          "0200000001f60f1bcc446483d2085510bd3f6129279b0a17077d17f8e1504a76f0aff81bd4010000006a473044022040ea78e690d2a323daadc19831b3d1294e2a28d96c48481677c9786d9a1be3ac0220672ce6745e5de73f61cefb0f2f3fac5ce5aa9b9728fd28efb55e0660f92cc3d9012102bc67dbfecc27341ee81a04029fb2e7c8e1280789cbe785bdab6e0673f1c785b9feffffff015b464a00000000001976a91476dd46fdcd20620b7a2aeed0494587fcaed685e688ac5e3f0700")

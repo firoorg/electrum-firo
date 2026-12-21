@@ -186,50 +186,50 @@ class TestCreateRestoreWallet(WalletTestCase):
         self.assertEqual(passphrase, wallet.keystore.get_passphrase(password))
         self.assertEqual(text, wallet.keystore.get_seed(password))
         self.assertEqual(encrypt_file, wallet.storage.is_encrypted())
-        self.assertEqual('XdDHzW6aTeuQsraNXeEsPy5gAv1nUz7Y7Q', wallet.get_receiving_addresses()[0])
+        self.assertEqual('a3Euu9tJijgfnTQtgAEnJiiPwwZSnUVjK8', wallet.get_receiving_addresses()[0])
 
     def test_restore_wallet_from_text_xpub(self):
         text = 'xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ'
         d = restore_wallet_from_text(text, path=self.wallet_path, gap_limit=1, config=self.config)
         wallet = d['wallet']  # type: Standard_Wallet
         self.assertEqual(text, wallet.keystore.get_master_public_key())
-        self.assertEqual('XmQ3Tn67Fgs7bwNXthtiEnBFh7ZeDG3aw2', wallet.get_receiving_addresses()[0])
+        self.assertEqual('aBRfNRsqWmeNWYD43Dtd9XoyU97JWNpUcs', wallet.get_receiving_addresses()[0])
 
     def test_restore_wallet_from_text_xkey_that_is_also_a_valid_electrum_seed_by_chance(self):
         text = 'xprv9s21ZrQH143K39BUkM2iuppjFpkJ37KUqQAaDvvTzeCSDCtpqM1TsN47vmuUqyJqEVJUmFBDo55dsKwhzYD6sPTecP2JeNbYoia7hzf6Jzt'
         d = restore_wallet_from_text(text, path=self.wallet_path, gap_limit=1, config=self.config)
         wallet = d['wallet']  # type: Standard_Wallet
         self.assertEqual(text, wallet.keystore.get_master_private_key(password=None))
-        self.assertEqual('Xj1vN7ntKrNp87tBjXCSGFXPtAVgJA525U', wallet.get_receiving_addresses()[0])
+        self.assertEqual('a93YGmacawA52iiht3CMB1A7fC3LYWo3nw', wallet.get_receiving_addresses()[0])
 
     def test_restore_wallet_from_text_xprv(self):
         text = 'xprv9wTYmMFdV23N2TdNG573QoEsfRrWKQgWeibmLntzniatZvR9BmLnvSxqu53Kw1UmYPxLgboyZQaXwTCg8MSY3H2EU4pWcQDnRnrVA1xe8fs'
         d = restore_wallet_from_text(text, path=self.wallet_path, gap_limit=1, config=self.config)
         wallet = d['wallet']  # type: Standard_Wallet
         self.assertEqual(text, wallet.keystore.get_master_private_key(password=None))
-        self.assertEqual('XmQ3Tn67Fgs7bwNXthtiEnBFh7ZeDG3aw2', wallet.get_receiving_addresses()[0])
+        self.assertEqual('aBRfNRsqWmeNWYD43Dtd9XoyU97JWNpUcs', wallet.get_receiving_addresses()[0])
 
     def test_restore_wallet_from_text_addresses(self):
-        text = 'XdjwdihsyoLpoCHFUpd8x3iH1rsMsS2q5P Xdt8NqE5wSX9ytfP958t4tKdXoZDo6Bm6T'
+        text = 'a3mZYNVcEt85ho7mdLd3roLzntR26AwMHH a3ukHV1pCXJQtVVuHb8nydxMJq6t4pvpSJ'
         d = restore_wallet_from_text(text, path=self.wallet_path, config=self.config)
         wallet = d['wallet']  # type: Imported_Wallet
-        self.assertEqual('XdjwdihsyoLpoCHFUpd8x3iH1rsMsS2q5P', wallet.get_receiving_addresses()[0])
+        self.assertEqual('a3mZYNVcEt85ho7mdLd3roLzntR26AwMHH', wallet.get_receiving_addresses()[0])
         self.assertEqual(2, len(wallet.get_receiving_addresses()))
         # also test addr deletion
-        wallet.delete_address('Xdt8NqE5wSX9ytfP958t4tKdXoZDo6Bm6T')
+        wallet.delete_address('a3ukHV1pCXJQtVVuHb8nydxMJq6t4pvpSJ')
         self.assertEqual(1, len(wallet.get_receiving_addresses()))
 
     def test_restore_wallet_from_text_privkeys(self):
-        text = 'p2pkh:XGx8LpkmLRv9RiMvpYx965BCaQKQbeMVVqgAh7B5SQVdosQiKJ4i p2pkh:XEn9o6oayjsRmoEQwDbvkrWVvjRNqPj3xNskJJPAKraJTrWuutwd'
+        text = 'p2pkh:YARumnvAPMQyGpSY91KVs7k851XKc9yrUVQx3qFePH1uVrdUJaB1 p2pkh:Y8FwE4xz2fNFcuK2FfyHXu5RRLdHquMQw2cXf2TjGj6a9qhL4dVW'
         d = restore_wallet_from_text(text, path=self.wallet_path, config=self.config)
         wallet = d['wallet']  # type: Imported_Wallet
         addr0 = wallet.get_receiving_addresses()[0]
-        self.assertEqual('Xci5KnMVkHrqBQk9cU4jwmzJfgaTPopHbz', addr0)
-        self.assertEqual('p2pkh:XEn9o6oayjsRmoEQwDbvkrWVvjRNqPj3xNskJJPAKraJTrWuutwd',
+        self.assertEqual('a2jhES9E1Ne661afkz4erXd2Si87fZbjAJ', addr0)
+        self.assertEqual('p2pkh:Y8FwE4xz2fNFcuK2FfyHXu5RRLdHquMQw2cXf2TjGj6a9qhL4dVW',
                          wallet.export_private_key(addr0, password=None))
         self.assertEqual(2, len(wallet.get_receiving_addresses()))
         # also test addr deletion
-        wallet.delete_address('XmQ3Tn67Fgs7bwNXthtiEnBFh7ZeDG3aw2')
+        wallet.delete_address('aBRfNRsqWmeNWYD43Dtd9XoyU97JWNpUcs')
         self.assertEqual(1, len(wallet.get_receiving_addresses()))
 
 
@@ -245,7 +245,7 @@ class TestWalletPassword(WalletTestCase):
         self._loop_thread.join(timeout=1)
 
     def test_update_password_of_imported_wallet(self):
-        wallet_str = '{"addr_history":{"Xcmu97gPDoJn6NELShGPRnaRDvbLWyN4ph":[],"Xetp3vzZd25tqMTHUs826okUcpnxAtG73J":[],"XpeViGqbFaUYUQYHeYx62tSBNfrctAu6er":[]},"addresses":{"change":[],"receiving":["Xcmu97gPDoJn6NELShGPRnaRDvbLWyN4ph","XpeViGqbFaUYUQYHeYx62tSBNfrctAu6er","Xetp3vzZd25tqMTHUs826okUcpnxAtG73J"]},"keystore":{"keypairs":{"0344b1588589958b0bcab03435061539e9bcf54677c104904044e4f8901f4ebdf5":"XGw9fNSxGB9e7c9G1wHwMdVsfgvLZGxrUVDEiuozYtEJbQQ8Djc9","0389508c13999d08ffae0f434a085f4185922d64765c0bff2f66e36ad7f745cc5f":"XHLdYVniEEZajZEreWmi6AwfqgzjJwKDAyZATAjVavZZ58gdjf38","04575f52b82f159fa649d2a4c353eb7435f30206f0a6cb9674fbd659f45082c37d559ffd19bea9c0d3b7dcc07a7b79f4cffb76026d5d4dff35341efe99056e22d2":"7ri5P9aS73pjQp62MU6MdhNz2cp6XamakdXtp91aRLEJUtZLd1M"},"type":"imported"},"pruned_txo":{},"seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[100,100,840,405]}'
+        wallet_str = '{"addr_history":{"a2oX3mU7Ut62zy4rbDGJLYD8zx8zhW5TFw":[],"a4vRxanHt6s9jxHodP7w1ZPCPrLcRJu3GB":[],"aEg7cvdKWfFoP1Noo4wzwe4u9hQH6qYyQS":[]},"addresses":{"change":[],"receiving":["a2oX3mU7Ut62zy4rbDGJLYD8zx8zhW5TFw","aEg7cvdKWfFoP1Noo4wzwe4u9hQH6qYyQS","a4vRxanHt6s9jxHodP7w1ZPCPrLcRJu3GB"]},"keystore":{"keypairs":{"0344b1588589958b0bcab03435061539e9bcf54677c104904044e4f8901f4ebdf5":"YAQw6LcMK6eTxiDsLPfJ8g4oAJ8FZnbDT8x25dtZVkkaHPZDZjyw","0389508c13999d08ffae0f434a085f4185922d64765c0bff2f66e36ad7f745cc5f":"YApQyTx7HA4QafKTxy94sDWbLJCeKSwa9dHwotp4Xo5pm7rovvZs","04575f52b82f159fa649d2a4c353eb7435f30206f0a6cb9674fbd659f45082c37d559ffd19bea9c0d3b7dcc07a7b79f4cffb76026d5d4dff35341efe99056e22d2":"84NYSYGdDbt6DjaFnwpMMcydXJWQRopqUTxYH38xPGGdSY5nv5w"},"type":"imported"},"pruned_txo":{},"seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[100,100,840,405]}'
         db = WalletDB(wallet_str, manual_upgrades=False)
         storage = WalletStorage(self.wallet_path)
         wallet = Wallet(db, storage, config=self.config)
@@ -261,7 +261,7 @@ class TestWalletPassword(WalletTestCase):
         wallet.check_password("1234")
 
     def test_update_password_of_standard_wallet(self):
-        wallet_str = '''{"addr_history":{"Xbv3X1eD4PWQ4Fm8yJ32f4shaLnNLKkXLc":[],"XcQFtHuHYnZi2sewUkAJpYU59zQNDAzRyP":[],"XcyHr5KQac62gRra6zR8QSBRFGBrQw3JPn":[],"XdS6ykw3GYehruoCMDL6isKAkQADt91sso":[],"Xe9Vt6NcF1k33P4eBf2sdhP5VdQoM82ra3":[],"XeNc2DCP6pzaht7DAKcGCz2PHd5Lj12iCK":[],"Xew7jYaKqb7c15Fno2T9i8WTSNvm3hRdL2":[],"XhV9qCJ3zPzgbALTBZUNmztsdx2hq5fL4D":[],"XiPDShPTx8q1Y2tcTYZepLqGW9wVCJV67t":[],"XiTzDWc5hUXnReDeF5XT6NEfYMnZmiEhD6":[],"XjFyxpK8chRxk9YJVP2uLc4x9HS72A6PDd":[],"XjftZGtEoJtcyMihTrWRjZrzoezouTEM9D":[],"XjjNH2aENdryvsMhqWD68Gs9MV91GxL38J":[],"XatcXWHv95EHJgJE7hcsvSiwMhyR74t4Mh":[],"XobfXwwNYgYakhEWbP3swAaXcMjtnV7KnJ":[],"XokpWh2CnDYd4L899597czi8gH99sMzMbQ":[],"Xr94GzQPZs9Aj7mm8Fp4Jh458XCVUPw8wx":[],"XrCgX57b8cfRCppFxnX2BweBMjxUXCGFj7":[],"XrPcfCVLCnqRXdES1gcaRUpRAHy7uaUUqj":[],"XsmJHj4DfesHP6oWxC47VXuorb5YdZQftK":[],"XtCpHFPtGR5pcR5ChNsWmT67zTQMHr4u81":[],"Xu68nscwNBVkfHsuLmcxgjqQBf7JWmGLej":[],"XuVoPvFvHauQ5fropq9oe7w1zSgc1FRCM3":[],"XuXL4eBXnJmWPYYTRVYYcNqqzNKZmrTTTV":[],"XwgwoU6SbpKCE6dnfP7j1re5UW4J93vYE9":[],"XySy8SMtS1SRoLzuif72fXwegQQPhDRtgp":[]},"addresses":{"change":["XrPcfCVLCnqRXdES1gcaRUpRAHy7uaUUqj","Xr94GzQPZs9Aj7mm8Fp4Jh458XCVUPw8wx","Xew7jYaKqb7c15Fno2T9i8WTSNvm3hRdL2","XjjNH2aENdryvsMhqWD68Gs9MV91GxL38J","XjftZGtEoJtcyMihTrWRjZrzoezouTEM9D","XtCpHFPtGR5pcR5ChNsWmT67zTQMHr4u81"],"receiving":["XeNc2DCP6pzaht7DAKcGCz2PHd5Lj12iCK","XcyHr5KQac62gRra6zR8QSBRFGBrQw3JPn","XjFyxpK8chRxk9YJVP2uLc4x9HS72A6PDd","XsmJHj4DfesHP6oWxC47VXuorb5YdZQftK","XySy8SMtS1SRoLzuif72fXwegQQPhDRtgp","XdS6ykw3GYehruoCMDL6isKAkQADt91sso","Xu68nscwNBVkfHsuLmcxgjqQBf7JWmGLej","Xbv3X1eD4PWQ4Fm8yJ32f4shaLnNLKkXLc","XcQFtHuHYnZi2sewUkAJpYU59zQNDAzRyP","Xe9Vt6NcF1k33P4eBf2sdhP5VdQoM82ra3","XuXL4eBXnJmWPYYTRVYYcNqqzNKZmrTTTV","XhV9qCJ3zPzgbALTBZUNmztsdx2hq5fL4D","XokpWh2CnDYd4L899597czi8gH99sMzMbQ","XiPDShPTx8q1Y2tcTYZepLqGW9wVCJV67t","XuVoPvFvHauQ5fropq9oe7w1zSgc1FRCM3","XiTzDWc5hUXnReDeF5XT6NEfYMnZmiEhD6","XatcXWHv95EHJgJE7hcsvSiwMhyR74t4Mh","XobfXwwNYgYakhEWbP3swAaXcMjtnV7KnJ","XrCgX57b8cfRCppFxnX2BweBMjxUXCGFj7","XwgwoU6SbpKCE6dnfP7j1re5UW4J93vYE9"]},"keystore":{"seed":"cereal wise two govern top pet frog nut rule sketch bundle logic","type":"bip32","xprv":"xprv9s21ZrQH143K29XjRjUs6MnDB9wXjXbJP2kG1fnRk8zjdDYWqVkQYUqaDtgZp5zPSrH5PZQJs8sU25HrUgT1WdgsPU8GbifKurtMYg37d4v","xpub":"xpub661MyMwAqRbcEdcCXm1sTViwjBn28zK9kFfrp4C3JUXiW1sfP34f6HA45B9yr7EH5XGzWuTfMTdqpt9XPrVQVUdgiYb5NW9m8ij1FSZgGBF"},"pruned_txo":{},"seed_type":"standard","seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[619,310,840,405]}'''
+        wallet_str = '''{"addr_history":{"a1wfRfRwKUHexrbf7p2wZpWRMNL2XRkjPL":[],"a2Rsnwh1osLxwUVTdGADjJ6nw1x2QmaULz":[],"a2zukj78qgsHb2h6FWR3KBp92HjWgFwMb8":[],"a3TitQimXdRxmWdiVjL1dcwtXRht63hc7F":[],"a4B7nkALW6XHwyuALB2nYT1oGexTcGw3N2":[],"a4QDvrz7MumqcUwjJqcB7jf74eczxpesJn":[],"a4xjeCN46ftrug6JwYT4ct9BDQURE1ZmFL":[],"a7Wmjr5nFUmwVmAyL5UHgkXbQyaN8dz8Zz":[],"a8QqMMBCDDcGSdj8c4ZZj6TzHBV9T37ZKb":[],"a8Vc8APoxZK3LF4APbXN17sPKPLE1h6wAE":[],"a9HbsU6rsnDDekNpdu2pFMhfvJymJPGQh7":[],"a9hWTvfy4PfssxZDcNWLeKViagYUF5KaRC":[],"a9kzBgMxdieEqUCDz2D132Vs8WgfaVYQnJ":[],"ZzvESA5eQA1YDH8kGDcnqCMf8jX5NRfnVG":[],"aDdHSbj6omKqfJ52ju3nqvDFPPHZ5GgKGJ":[],"aDnSRLow3JKsxvxfHb92XkLrTJgpCN9kcb":[],"aGAgBeC7pwvRdicHGmoyDSgnuYk9fYFYcY":[],"aGEJRiuKPhSg7Ren7JWw6hGu8mW8pFwrwi":[],"aGREZrH4TscgSE4xACcVLET8wKWn8d29ar":[],"aHnvCNqwvjeYHhe36i42QHYXdcdCsCedUa":[],"aJESBuBcXVs5X1uiqtsRgCiqmUx1V8RRMk":[],"aK7khXQfdGH1ZtiRVHcsbVU7xgexo24MtH":[],"aKXRJa3eYfgezGhKyM9iYsZjmUEGHNPxBy":[],"aKYwyHyG3PYmJ9Nya1YTX8UZmPsDxVm4T3":[],"aMiZi7tAru6T8hUJou7dvcGoFXbxKehFHD":[],"aPUb369ch6DghwqRsB6waHaNTRx3vH5bnY":[]},"addresses":{"change":["aGREZrH4TscgSE4xACcVLET8wKWn8d29ar","aGAgBeC7pwvRdicHGmoyDSgnuYk9fYFYcY","a4xjeCN46ftrug6JwYT4ct9BDQURE1ZmFL","a9kzBgMxdieEqUCDz2D132Vs8WgfaVYQnJ","a9hWTvfy4PfssxZDcNWLeKViagYUF5KaRC","aJESBuBcXVs5X1uiqtsRgCiqmUx1V8RRMk"],"receiving":["a4QDvrz7MumqcUwjJqcB7jf74eczxpesJn","a2zukj78qgsHb2h6FWR3KBp92HjWgFwMb8","a9HbsU6rsnDDekNpdu2pFMhfvJymJPGQh7","aHnvCNqwvjeYHhe36i42QHYXdcdCsCedUa","aPUb369ch6DghwqRsB6waHaNTRx3vH5bnY","a3TitQimXdRxmWdiVjL1dcwtXRht63hc7F","aK7khXQfdGH1ZtiRVHcsbVU7xgexo24MtH","a1wfRfRwKUHexrbf7p2wZpWRMNL2XRkjPL","a2Rsnwh1osLxwUVTdGADjJ6nw1x2QmaULz","a4B7nkALW6XHwyuALB2nYT1oGexTcGw3N2","aKYwyHyG3PYmJ9Nya1YTX8UZmPsDxVm4T3","a7Wmjr5nFUmwVmAyL5UHgkXbQyaN8dz8Zz","aDnSRLow3JKsxvxfHb92XkLrTJgpCN9kcb","a8QqMMBCDDcGSdj8c4ZZj6TzHBV9T37ZKb","aKXRJa3eYfgezGhKyM9iYsZjmUEGHNPxBy","a8Vc8APoxZK3LF4APbXN17sPKPLE1h6wAE","ZzvESA5eQA1YDH8kGDcnqCMf8jX5NRfnVG","aDdHSbj6omKqfJ52ju3nqvDFPPHZ5GgKGJ","aGEJRiuKPhSg7Ren7JWw6hGu8mW8pFwrwi","aMiZi7tAru6T8hUJou7dvcGoFXbxKehFHD"]},"keystore":{"seed":"cereal wise two govern top pet frog nut rule sketch bundle logic","type":"bip32","xprv":"xprv9s21ZrQH143K29XjRjUs6MnDB9wXjXbJP2kG1fnRk8zjdDYWqVkQYUqaDtgZp5zPSrH5PZQJs8sU25HrUgT1WdgsPU8GbifKurtMYg37d4v","xpub":"xpub661MyMwAqRbcEdcCXm1sTViwjBn28zK9kFfrp4C3JUXiW1sfP34f6HA45B9yr7EH5XGzWuTfMTdqpt9XPrVQVUdgiYb5NW9m8ij1FSZgGBF"},"pruned_txo":{},"seed_type":"standard","seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[619,310,840,405]}'''
         db = WalletDB(wallet_str, manual_upgrades=False)
         storage = WalletStorage(self.wallet_path)
         wallet = Wallet(db, storage, config=self.config)
@@ -276,7 +276,7 @@ class TestWalletPassword(WalletTestCase):
         wallet.check_password("1234")
 
     def test_update_password_with_app_restarts(self):
-        wallet_str = '{"addr_history":{"Xcmu97gPDoJn6NELShGPRnaRDvbLWyN4ph":[],"Xetp3vzZd25tqMTHUs826okUcpnxAtG73J":[],"XpeViGqbFaUYUQYHeYx62tSBNfrctAu6er":[]},"addresses":{"change":[],"receiving":["Xcmu97gPDoJn6NELShGPRnaRDvbLWyN4ph","XpeViGqbFaUYUQYHeYx62tSBNfrctAu6er","Xetp3vzZd25tqMTHUs826okUcpnxAtG73J"]},"keystore":{"keypairs":{"0344b1588589958b0bcab03435061539e9bcf54677c104904044e4f8901f4ebdf5":"XGw9fNSxGB9e7c9G1wHwMdVsfgvLZGxrUVDEiuozYtEJbQQ8Djc9","0389508c13999d08ffae0f434a085f4185922d64765c0bff2f66e36ad7f745cc5f":"XHLdYVniEEZajZEreWmi6AwfqgzjJwKDAyZATAjVavZZ58gdjf38","04575f52b82f159fa649d2a4c353eb7435f30206f0a6cb9674fbd659f45082c37d559ffd19bea9c0d3b7dcc07a7b79f4cffb76026d5d4dff35341efe99056e22d2":"7ri5P9aS73pjQp62MU6MdhNz2cp6XamakdXtp91aRLEJUtZLd1M"},"type":"imported"},"pruned_txo":{},"seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[100,100,840,405]}'
+        wallet_str = '{"addr_history":{"a2oX3mU7Ut62zy4rbDGJLYD8zx8zhW5TFw":[],"a4vRxanHt6s9jxHodP7w1ZPCPrLcRJu3GB":[],"aEg7cvdKWfFoP1Noo4wzwe4u9hQH6qYyQS":[]},"addresses":{"change":[],"receiving":["a2oX3mU7Ut62zy4rbDGJLYD8zx8zhW5TFw","aEg7cvdKWfFoP1Noo4wzwe4u9hQH6qYyQS","a4vRxanHt6s9jxHodP7w1ZPCPrLcRJu3GB"]},"keystore":{"keypairs":{"0344b1588589958b0bcab03435061539e9bcf54677c104904044e4f8901f4ebdf5":"YAQw6LcMK6eTxiDsLPfJ8g4oAJ8FZnbDT8x25dtZVkkaHPZDZjyw","0389508c13999d08ffae0f434a085f4185922d64765c0bff2f66e36ad7f745cc5f":"YApQyTx7HA4QafKTxy94sDWbLJCeKSwa9dHwotp4Xo5pm7rovvZs","04575f52b82f159fa649d2a4c353eb7435f30206f0a6cb9674fbd659f45082c37d559ffd19bea9c0d3b7dcc07a7b79f4cffb76026d5d4dff35341efe99056e22d2":"84NYSYGdDbt6DjaFnwpMMcydXJWQRopqUTxYH38xPGGdSY5nv5w"},"type":"imported"},"pruned_txo":{},"seed_version":13,"stored_height":-1,"transactions":{},"tx_fees":{},"txi":{},"txo":{},"use_encryption":false,"verified_tx3":{},"wallet_type":"standard","winpos-qt":[100,100,840,405]}'
         db = WalletDB(wallet_str, manual_upgrades=False)
         storage = WalletStorage(self.wallet_path)
         wallet = Wallet(db, storage, config=self.config)
