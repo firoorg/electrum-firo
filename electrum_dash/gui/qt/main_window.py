@@ -1180,7 +1180,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
 
         if self.tray:
             self.tray.setToolTip("%s (%s)" % (text, self.wallet.basename()))
-        self.balance_label.setText(text)
+        self.balance_label.setText(self.balance_label.fontMetrics().elidedText(
+            text, Qt.ElideRight, self.balance_label.maximumWidth()))
+        self.balance_label.setToolTip(text)
         self.update_send_mode_balance()
         if self.status_button:
             self.status_button.setIcon(icon)
@@ -1189,8 +1191,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         panel = QWidget()
         panel.setObjectName('wallet_balances')
         row = QHBoxLayout(panel)
-        row.setContentsMargins(8, 0, 8, 0)
-        row.setSpacing(10)
+        row.setContentsMargins(4, 0, 4, 0)
+        row.setSpacing(5)
         self.spark_balance_name = QLabel(_('Spark (private)'))
         self.spark_available_label = QLabel()
         self.spark_detail_label = QLabel()
@@ -1254,7 +1256,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         has_transparent_detail = bool(self.transparent_detail_label.text())
         self.spark_detail_label.setVisible(has_spark_detail and not compact)
         self.transparent_detail_label.setVisible(has_transparent_detail and not compact)
-        self.balance_details_button.setVisible(compact and (has_spark_detail or has_transparent_detail))
+        self.balance_details_button.setVisible(compact)
 
     def update_balances(self):
         from electrum_firo import libsparkmobile
@@ -1268,12 +1270,15 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         self.move_to_spark_button.setVisible(enabled)
         if eligible:
             detail = ''
+            scan_status = None
             if enabled:
                 spark = wallet.get_spark_balance()
                 sync = wallet.spark_synchronizer
                 scan_status = wallet.get_spark_scan_status()
                 if scan_status == 'complete':
-                    amount = _('{} available').format(self.format_amount_and_units(spark.spendable))
+                    amount = self.config.format_amount_and_units(spark.spendable)
+                    self.spark_available_label.setToolTip(
+                        _('{} available').format(self.format_amount_and_units(spark.spendable)))
                 elif scan_status == 'retrying':
                     amount = _('Retrying Spark sync')
                 elif spark.total:
@@ -1297,12 +1302,16 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
                 amount = _('Disabled for this session')
                 self.enable_spark_button.setText(_('Enable Spark'))
             self.spark_available_label.setText(amount)
+            if scan_status != 'complete':
+                self.spark_available_label.setToolTip(amount)
             self.spark_detail_label.setText(detail)
 
         c, pending, immature = wallet.get_balance()
         coins = self.get_coins(wallet_wide=True)
         available = sum(coin.value_sats() for coin in coins)
-        self.transparent_available_label.setText(_('{} available').format(self.format_amount_and_units(available)))
+        self.transparent_available_label.setText(self.config.format_amount_and_units(available))
+        self.transparent_available_label.setToolTip(
+            _('{} available').format(self.format_amount_and_units(available)))
         transparent_syncing = not wallet.up_to_date
         self.transparent_sync_label.setText(_('Syncing') if transparent_syncing else _('Synced'))
         self.transparent_sync_label.setToolTip(_('Transparent wallet synchronization'))
@@ -3262,6 +3271,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger):
         self.balance_label = QLabel(_("Loading wallet..."))
         self.balance_label.setObjectName("main_window_balance")
         self.balance_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.balance_label.setMaximumWidth(180)
         self.balance_label.setStyleSheet("""QLabel { padding: 0 }""")
         sb.addWidget(self.balance_label)
 
