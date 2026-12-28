@@ -50,10 +50,25 @@ RUN apt-get -o Acquire::Retries=3 update -q && \
         libx11-xcb1 \
         libc6-dev \
         libgmp-dev \
+        build-essential \
+        software-properties-common \
         && \
+    add-apt-repository -y ppa:ubuntu-toolchain-r/test && \
+    apt-get update -q && \
+    apt-get install -qy g++-9 && \
     rm -rf /var/lib/apt/lists/* && \
     apt-get autoremove -y && \
     apt-get clean
+
+ENV CMAKE_VERSION=3.27.9 \
+    CMAKE_SHA256=72b01478eeb312bf1a0136208957784fe55a7b587f8d9f9142a7fc9b0b9e9a28
+
+RUN wget -q https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz \
+    && echo "${CMAKE_SHA256}  cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz" > cmake.sha256 \
+    && shasum -a256 -s -c cmake.sha256 \
+    && tar -xzf cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz -C /usr/local \
+    && rm cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz cmake.sha256
+ENV PATH="/usr/local/cmake-${CMAKE_VERSION}-linux-x86_64/bin:${PATH}"
 
 # Python 3.8 requires glibc 2.27, provided by Ubuntu 18.04.
 ENV PYTHON_VERSION=3.8.20 \

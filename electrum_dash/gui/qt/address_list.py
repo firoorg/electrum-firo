@@ -229,24 +229,27 @@ class AddressModel(QAbstractItemModel, Logger):
                         return QVariant(ColorScheme.BLUE.as_color(True))
                     elif is_beyond_limit:
                         return QVariant(ColorScheme.RED.as_color(True))
-            elif role == Qt.ToolTipRole and col == AddrColumns.TYPE:
+            elif role == Qt.ToolTipRole and col == AddrColumns.TYPE and not addr_item.get('is_spark'):
                 return QVariant(w.get_address_path_str(addr, ps_ks=is_ps_ks))
         elif col == AddrColumns.TYPE:
-            return QVariant(_('receiving') if addr_type == 0 else _('change'))
+            return QVariant(_('Spark') if addr_item.get('is_spark') else
+                            (_('receiving') if addr_type == 0 else _('change')))
         elif col == AddrColumns.ADDRESS:
             return QVariant(addr)
         elif col == AddrColumns.LABEL:
             return QVariant(label)
         elif col == AddrColumns.COIN_BALANCE:
-            return QVariant(balance)
+            return QVariant('—' if addr_item.get('is_spark') else balance)
         elif col == AddrColumns.FIAT_BALANCE:
             return QVariant(fiat_balance)
         elif col == AddrColumns.NUM_TXS:
-            return QVariant(num_txs)
+            return QVariant('—' if addr_item.get('is_spark') else num_txs)
         elif col == AddrColumns.PS_TYPE:
-            return QVariant(_('PrivateSend') if is_ps else _('Regular'))
+            return QVariant('—' if addr_item.get('is_spark') else
+                            (_('PrivateSend') if is_ps else _('Regular')))
         elif col == AddrColumns.KEYSTORE_TYPE:
-            return QVariant(_('PS Keystore') if is_ps_ks else _('Main'))
+            return QVariant('—' if addr_item.get('is_spark') else
+                            (_('PS Keystore') if is_ps_ks else _('Main')))
         else:
             return QVariant()
 
@@ -336,7 +339,29 @@ class AddressModel(QAbstractItemModel, Logger):
                 'num_txs': w.get_address_history_len(addr),
                 'is_ps': True if addr in ps_addrs else False,
                 'is_ps_ks': is_ps_ks,
+                'is_spark': False,
             })
+
+        if (show_change != AddressTypeFilter.CHANGE
+                and show_used == AddressUsageStateFilter.ALL
+                and show_ps == PSStateFilter.ALL
+                and show_ps_ks == KeystoreFilter.ALL
+                and w.can_use_spark()):
+            for i, addr in enumerate(w.get_spark_receiving_addresses()):
+                addr_items.append({
+                    'ix': i,
+                    'addr_type': 0,
+                    'addr': addr,
+                    'is_frozen': False,
+                    'is_beyond_limit': False,
+                    'label': w.get_label(addr),
+                    'balance': '',
+                    'fiat_balance': '',
+                    'num_txs': '',
+                    'is_ps': False,
+                    'is_ps_ks': False,
+                    'is_spark': True,
+                })
         return addr_items
 
     @profiler
@@ -538,6 +563,12 @@ class AddressList(MyTreeView):
             label_idx = idx.sibling(idx.row(), AddrColumns.LABEL)
 
             self.add_copy_menu(menu, idx)
+            if item.get('is_spark'):
+                persistent = QPersistentModelIndex(label_idx)
+                menu.addAction(_('Edit {}').format(addr_title),
+                               lambda p=persistent: self.edit(QModelIndex(p)))
+                menu.exec_(self.viewport().mapToGlobal(position))
+                return
             menu.addAction(_('Details'),
                            lambda: self.parent.show_address(addr))
 
