@@ -22,7 +22,7 @@ $PIP_CMD install --no-dependencies --no-warn-script-location -U \
     -r contrib/deterministic-build/requirements.txt
 $PIP_CMD install --no-dependencies --no-warn-script-location -U \
     -r contrib/deterministic-build/requirements-binaries-mac.txt
-$PIP_CMD install --no-warn-script-location -U \
+$PIP_CMD install --no-dependencies --no-warn-script-location -U \
     -r contrib/deterministic-build/requirements-hw.txt
 $PIP_CMD install --no-dependencies --no-warn-script-location -U x11_hash>=1.4
 
