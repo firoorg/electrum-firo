@@ -32,10 +32,10 @@ cp contrib/dash/pyi_tctl_runtimehook.py .
 
 wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements.txt
-wine python -m pip install --no-warn-script-location \
-    -r contrib/deterministic-build/requirements-hw.txt
 wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements-binaries.txt
+wine python -m pip install --no-warn-script-location \
+    -r contrib/deterministic-build/requirements-hw.txt
 wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements-build-wine.txt
 
