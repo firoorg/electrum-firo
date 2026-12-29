@@ -33,17 +33,17 @@ RUN dpkg --add-architecture i386 \
     && chmod +x winetricks && mv winetricks /usr/local/bin \
     && rm -rf /var/lib/apt/lists/*
 
-ENV WINEPATH c:/git/cmd;c:/Python38;c:/Python38/Scripts
+ENV WINEPATH c:/git/cmd;c:/Python310;c:/Python310/Scripts
 ENV WINEDEBUG -all
 ENV WINEPREFIX /root/.wine-32
 ENV WINEARCH win32
-ENV PYHOME $WINEPREFIX/drive_c/Python38
+ENV PYHOME $WINEPREFIX/drive_c/Python310
 
-ENV PY_PATH https://python.org/ftp/python/3.8.8/
-ENV PY32_FILE python-3.8.8.exe
-ENV PY32_SHA 64667d3185c57c493760ce1ce35c8c529ca46ce7188e02fb75fac6fcf72b9510
-ENV PY64_FILE python-3.8.8-amd64.exe
-ENV PY64_SHA 0e4b57099657c2304132d961e6939eed0c7da3cc4f15078008f9d5ba0a30726e
+ENV PY_PATH https://python.org/ftp/python/3.10.11/
+ENV PY32_FILE python-3.10.11.exe
+ENV PY32_SHA bd115a575e86e61cea9136c5a2c47e090ba484dc2dee8b51a34111bb094266d5
+ENV PY64_FILE python-3.10.11-amd64.exe
+ENV PY64_SHA d8dede5005564b408ba50317108b765ed9c3c510342a598f9fd42681cbe0648b
 
 ENV LIBUSB_PATH https://github.com/libusb/libusb/releases/download/v1.0.24/
 ENV LIBUSB_FILE libusb-1.0.24.7z
@@ -79,7 +79,7 @@ RUN echo 'download and install 32-bit Python/git/NSIS' \
 
 ENV WINEPREFIX /root/.wine-64
 ENV WINEARCH win64
-ENV PYHOME $WINEPREFIX/drive_c/Python38
+ENV PYHOME $WINEPREFIX/drive_c/Python310
 
 RUN echo 'download and install 64-bit Python/git/NSIS' \
     && wineboot -i && xvfb-run -a winetricks win10 \

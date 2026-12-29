@@ -2,10 +2,10 @@
 set -ev
 
 if [[ -n $GITHUB_ACTION ]]; then
-    PYTHON_VERSION=3.8.10
+    PYTHON_VERSION=3.10.11
     PYFTP=https://www.python.org/ftp/python/$PYTHON_VERSION
-    PYPKG_NAME=python-$PYTHON_VERSION-macosx10.9.pkg
-    PY_SHA256=4c65bc7534d5f07edacbe0fbd609b5734dbf3ac02f5444f9bd97963d589d8afd
+    PYPKG_NAME=python-$PYTHON_VERSION-macos11.pkg
+    PY_SHA256=767ed35ad688d28ea4494081ae96408a0318d0d5bb9ca0139d74d6247b231cfc
     echo "$PY_SHA256  $PYPKG_NAME" > $PYPKG_NAME.sha256
     curl -O $PYFTP/$PYPKG_NAME
     shasum -a256 -s -c $PYPKG_NAME.sha256
@@ -33,7 +33,7 @@ LIBUSB_CFLAGS="${CFLAGS:+$CFLAGS }-arch $LIBUSB_ARCH"
 LIBUSB_LDFLAGS="${LDFLAGS:+$LDFLAGS }-arch $LIBUSB_ARCH"
 CC=clang CFLAGS="$LIBUSB_CFLAGS" LDFLAGS="$LIBUSB_LDFLAGS" \
     ./configure --disable-dependency-tracking --prefix=/opt/libusb "${LIBUSB_CONFIGURE_ARGS[@]}"
-sudo env MACOSX_DEPLOYMENT_TARGET=10.13 CC=clang \
+sudo env MACOSX_DEPLOYMENT_TARGET=11.0 CC=clang \
     CFLAGS="$LIBUSB_CFLAGS" LDFLAGS="$LIBUSB_LDFLAGS" make install
 popd
 sudo rm -rf libusb-${LIBUSB_VER}*

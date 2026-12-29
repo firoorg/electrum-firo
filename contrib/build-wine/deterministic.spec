@@ -71,7 +71,7 @@ datas += copy_metadata('slip10')
 
 binaries = []
 # Add libusb so Trezor and Safe-T mini will work
-binaries += [('C:/Python38/libusb-1.0.dll', '.')]
+binaries += [('C:/Python310/libusb-1.0.dll', '.')]
 binaries += [('C:/x11_hash/libx11hash-0.dll', '.')]
 binaries += [('C:/libsecp256k1/libsecp256k1-0.dll', '.')]
 binaries += [('C:/zbarw/libzbar-0.dll', '.')]
