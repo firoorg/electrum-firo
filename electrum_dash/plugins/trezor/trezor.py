@@ -33,7 +33,8 @@ try:
         InputScriptType, OutputScriptType, MultisigRedeemScriptType,
         TxInputType, TxOutputType, TxOutputBinType, TransactionType, SignTx)
 
-    from trezorlib.client import PASSPHRASE_ON_DEVICE
+    from trezorlib.client import PassphraseSetting
+    PASSPHRASE_ON_DEVICE = PassphraseSetting.ON_DEVICE
 
     TREZORLIB = True
 except Exception as e:
@@ -118,9 +119,9 @@ class TrezorPlugin(HW_PluginBase):
     libraries_URL = 'https://pypi.org/project/trezor/'
     minimum_firmware = (1, 5, 2)
     keystore_class = TrezorKeyStore
-    # Safe 3 rev. B reports the T3B1 model identifier, supported since 0.13.10.
-    minimum_library = (0, 13, 10)
-    maximum_library = (0, 14)
+    # THP and the Safe 7 model require the newer trezorlib client API.
+    minimum_library = (0, 20)
+    maximum_library = (float('inf'),)
     #SUPPORTED_XTYPES = ('standard', )
     SUPPORTED_XTYPES = ('standard', 'p2wpkh-p2sh', 'p2wpkh', 'p2wsh-p2sh', 'p2wsh')
     DEVICE_IDS = (TREZOR_PRODUCT_KEY,)
@@ -149,8 +150,8 @@ class TrezorPlugin(HW_PluginBase):
 
     def get_library_not_available_message(self) -> str:
         message = super().get_library_not_available_message()
-        message += '\n' + _("For Trezor Safe 3, install a compatible library with:") + '\n'
-        message += f'"{sys.executable}" -m pip install "trezor[hidapi]>=0.13.10,<0.14"'
+        message += '\n' + _("For Trezor devices, install a compatible library with:") + '\n'
+        message += f'"{sys.executable}" -m pip install "trezor[hidapi]>=0.20.1,<0.21"'
         return message
 
     @runs_in_hwd_thread
@@ -304,13 +305,15 @@ class TrezorPlugin(HW_PluginBase):
         device_id = device_info.device.id_
         client = self.scan_and_create_client_for_device(device_id=device_id, wizard=wizard)
 
+        client.pair_if_needed()
+
         if not client.is_uptodate():
             msg = (_('Outdated {} firmware for device labelled {}. Please '
                      'download the updated firmware from {}')
                    .format(self.device, client.label(), self.firmware_URL))
             raise OutdatedHwFirmwareException(msg)
 
-        if not device_info.initialized:
+        if not client.is_initialized():
             self.initialize_device(device_id, wizard, client.handler)
         is_creating_wallet = purpose == HWD_SETUP_NEW_WALLET
         wizard.run_task_without_blocking_gui(
