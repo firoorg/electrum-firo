@@ -217,6 +217,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
     @runs_in_hwd_thread
     def toggle_passphrase(self):
+        self.pair_if_needed()
         if self.features.passphrase_protection:
             msg = _("Confirm on your {} device to disable passphrases")
         else:
@@ -237,6 +238,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
     @runs_in_hwd_thread
     def set_pin(self, remove):
+        self.pair_if_needed()
         if remove:
             msg = _("Confirm on your {} device to disable PIN protection")
         elif self.features.pin_protection:
