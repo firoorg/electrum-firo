@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 source ./contrib/dash/travis/electrum_dash_version_env.sh;
 echo wine build version is $DASH_ELECTRUM_VERSION
 
@@ -22,6 +24,10 @@ export host_strip="${GCC_TRIPLET_HOST}-strip"
 mv $BUILD_DIR/zbarw $WINEPREFIX/drive_c/
 
 cd $WINEPREFIX/drive_c/electrum-dash
+
+# Build pure-Python fallbacks for dependencies without Python 3.10 wheels.
+export MULTIDICT_NO_EXTENSIONS=1
+export YARL_NO_EXTENSIONS=1
 
 rm -rf build
 rm -rf dist/electrum-dash

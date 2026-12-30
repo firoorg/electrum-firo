@@ -30,6 +30,8 @@ RUN dpkg --add-architecture i386 \
         wine-stable-amd64=8.0.1~bionic-1 \
         cabextract xauth xvfb ca-certificates zip unzip p7zip-full  \
     && wget https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
+    && sed -i 's#https://aka.ms/vc14/vc_redist.x86.exe f0bab33a302b3cdb2e11113760d016f54fd3d2632c65ba7834fac4f0abd7f1a3#https://download.visualstudio.microsoft.com/download/pr/6f02464a-5e9b-486d-a506-c99a17db9a83/E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e#' winetricks \
+    && grep -q 'E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e' winetricks \
     && chmod +x winetricks && mv winetricks /usr/local/bin \
     && rm -rf /var/lib/apt/lists/*
 
@@ -55,9 +57,14 @@ ENV NSIS_SHA 1a3cc9401667547b9b9327a177b13485f7c59c2303d4b6183e7bc9e6c8d6bfdb
 
 ENV PATH=$PATH:/opt/wine-stable/bin
 
+# Pin the VC++ redistributable because the aka.ms alias changes independently of Winetricks.
 RUN echo 'download and install 32-bit Python/git/NSIS' \
     && wineboot -i \
-    && xvfb-run -a winetricks -q vcrun2015 && xvfb-run -a winetricks win10 \
+    && xvfb-run -a winetricks win10 \
+    && wget -nv https://download.visualstudio.microsoft.com/download/pr/6f02464a-5e9b-486d-a506-c99a17db9a83/E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe \
+    && echo "e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e VC_redist.x86.exe" | sha256sum -c - \
+    && xvfb-run -a wine VC_redist.x86.exe /install /quiet /norestart \
+    && rm VC_redist.x86.exe \
     \
     && wget -nv ${PY_PATH}${PY32_FILE} \
     && echo "${PY32_SHA} ${PY32_FILE}" | sha256sum -c - \
