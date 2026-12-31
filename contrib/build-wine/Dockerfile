@@ -30,20 +30,22 @@ RUN dpkg --add-architecture i386 \
         wine-stable-amd64=8.0.1~bionic-1 \
         cabextract xauth xvfb ca-certificates zip unzip p7zip-full  \
     && wget https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
+    && sed -i 's#https://aka.ms/vc14/vc_redist.x86.exe f0bab33a302b3cdb2e11113760d016f54fd3d2632c65ba7834fac4f0abd7f1a3#https://download.visualstudio.microsoft.com/download/pr/6f02464a-5e9b-486d-a506-c99a17db9a83/E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e#' winetricks \
+    && grep -q 'E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e' winetricks \
     && chmod +x winetricks && mv winetricks /usr/local/bin \
     && rm -rf /var/lib/apt/lists/*
 
-ENV WINEPATH c:/git/cmd;c:/Python38;c:/Python38/Scripts
+ENV WINEPATH c:/git/cmd;c:/Python310;c:/Python310/Scripts
 ENV WINEDEBUG -all
 ENV WINEPREFIX /root/.wine-32
 ENV WINEARCH win32
-ENV PYHOME $WINEPREFIX/drive_c/Python38
+ENV PYHOME $WINEPREFIX/drive_c/Python310
 
-ENV PY_PATH https://python.org/ftp/python/3.8.8/
-ENV PY32_FILE python-3.8.8.exe
-ENV PY32_SHA 64667d3185c57c493760ce1ce35c8c529ca46ce7188e02fb75fac6fcf72b9510
-ENV PY64_FILE python-3.8.8-amd64.exe
-ENV PY64_SHA 0e4b57099657c2304132d961e6939eed0c7da3cc4f15078008f9d5ba0a30726e
+ENV PY_PATH https://python.org/ftp/python/3.10.11/
+ENV PY32_FILE python-3.10.11.exe
+ENV PY32_SHA bd115a575e86e61cea9136c5a2c47e090ba484dc2dee8b51a34111bb094266d5
+ENV PY64_FILE python-3.10.11-amd64.exe
+ENV PY64_SHA d8dede5005564b408ba50317108b765ed9c3c510342a598f9fd42681cbe0648b
 
 ENV LIBUSB_PATH https://github.com/libusb/libusb/releases/download/v1.0.24/
 ENV LIBUSB_FILE libusb-1.0.24.7z
@@ -55,9 +57,14 @@ ENV NSIS_SHA 1a3cc9401667547b9b9327a177b13485f7c59c2303d4b6183e7bc9e6c8d6bfdb
 
 ENV PATH=$PATH:/opt/wine-stable/bin
 
+# Pin the VC++ redistributable because the aka.ms alias changes independently of Winetricks.
 RUN echo 'download and install 32-bit Python/git/NSIS' \
     && wineboot -i \
-    && xvfb-run -a winetricks -q vcrun2015 && xvfb-run -a winetricks win10 \
+    && xvfb-run -a winetricks win10 \
+    && wget -nv https://download.visualstudio.microsoft.com/download/pr/6f02464a-5e9b-486d-a506-c99a17db9a83/E7267C1BDF9237C0B4A28CF027C382B97AA909934F84F1C92D3FB9F04173B33E/VC_redist.x86.exe \
+    && echo "e7267c1bdf9237c0b4a28cf027c382b97aa909934f84f1c92d3fb9f04173b33e VC_redist.x86.exe" | sha256sum -c - \
+    && xvfb-run -a wine VC_redist.x86.exe /install /quiet /norestart \
+    && rm VC_redist.x86.exe \
     \
     && wget -nv ${PY_PATH}${PY32_FILE} \
     && echo "${PY32_SHA} ${PY32_FILE}" | sha256sum -c - \
@@ -79,7 +86,7 @@ RUN echo 'download and install 32-bit Python/git/NSIS' \
 
 ENV WINEPREFIX /root/.wine-64
 ENV WINEARCH win64
-ENV PYHOME $WINEPREFIX/drive_c/Python38
+ENV PYHOME $WINEPREFIX/drive_c/Python310
 
 RUN echo 'download and install 64-bit Python/git/NSIS' \
     && wineboot -i && xvfb-run -a winetricks win10 \

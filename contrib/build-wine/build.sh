@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 source ./contrib/dash/travis/electrum_dash_version_env.sh;
 echo wine build version is $DASH_ELECTRUM_VERSION
 
@@ -23,6 +25,10 @@ mv $BUILD_DIR/zbarw $WINEPREFIX/drive_c/
 
 cd $WINEPREFIX/drive_c/electrum-dash
 
+# Build pure-Python fallbacks for dependencies without Python 3.10 wheels.
+export MULTIDICT_NO_EXTENSIONS=1
+export YARL_NO_EXTENSIONS=1
+
 rm -rf build
 rm -rf dist/electrum-dash
 
@@ -33,9 +39,9 @@ cp contrib/dash/pyi_tctl_runtimehook.py .
 wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements.txt
 wine python -m pip install --no-dependencies --no-warn-script-location \
-    -r contrib/deterministic-build/requirements-hw.txt
-wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements-binaries.txt
+wine python -m pip install --no-dependencies --no-warn-script-location \
+    -r contrib/deterministic-build/requirements-hw.txt
 wine python -m pip install --no-dependencies --no-warn-script-location \
     -r contrib/deterministic-build/requirements-build-wine.txt
 

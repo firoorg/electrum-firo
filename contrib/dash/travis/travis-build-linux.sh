@@ -41,7 +41,7 @@ shasum -a256 -s -c sha256.txt
 
 export WINEARCH=win32
 export WINEPREFIX=/root/.wine-32
-export PYHOME=$WINEPREFIX/drive_c/Python38
+export PYHOME=$WINEPREFIX/drive_c/Python310
 
 
 ZBARW_PATH=https://github.com/zebra-lucky/zbarw/releases/download/20180620
@@ -67,7 +67,7 @@ docker run --rm \
 
 export WINEARCH=win64
 export WINEPREFIX=/root/.wine-64
-export PYHOME=$WINEPREFIX/drive_c/Python38
+export PYHOME=$WINEPREFIX/drive_c/Python310
 
 
 ZBARW_FILE=zbarw-zbarcam-0.10-win64.zip

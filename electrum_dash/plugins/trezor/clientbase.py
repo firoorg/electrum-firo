@@ -10,7 +10,7 @@ from electrum_firo.logging import Logger
 from electrum_firo.plugin import runs_in_hwd_thread
 from electrum_firo.plugins.hw_wallet.plugin import OutdatedHwFirmwareException, HardwareClientBase
 
-from trezorlib.client import TrezorClient, PASSPHRASE_ON_DEVICE
+from trezorlib.client import TrezorClient, PassphraseSetting, AppManifest, get_client
 from trezorlib.exceptions import TrezorFailure, Cancelled, OutdatedFirmwareError
 from trezorlib.messages import (ButtonRequest, WordRequestType, FailureType,
                                 RecoveryDeviceInputMethod as RecoveryDeviceType,
@@ -19,6 +19,8 @@ from trezorlib.messages import (ButtonRequest, WordRequestType, FailureType,
 import trezorlib.btc
 import trezorlib.device
 import trezorlib.models
+from trezorlib import models
+from trezorlib.thp.pairing import CodeEntry, ControllerLifecycle
 
 MESSAGES = {
     ButtonRequestType.ConfirmOutput:
@@ -42,16 +44,27 @@ MESSAGES = {
     'default': _("Check your {} device to continue"),
 }
 
+CANCEL_SUPPORTED = frozenset({models.T1B1, models.T2T1, models.T2B1, models.T3T1, models.T3B1})
+
 
 class TrezorClientBase(HardwareClientBase, Logger):
     def __init__(self, transport, handler, plugin):
         HardwareClientBase.__init__(self, plugin=plugin)
         if plugin.is_outdated_fw_ignored():
             TrezorClient.is_outdated = lambda *args, **kwargs: False
-        self.client = TrezorClient(transport, ui=self)
+        self.transport = transport
+        self.app = AppManifest(app_name="Electrum", credentials=(),
+                               button_callback=self.button_request,
+                               pin_callback=self.get_pin)
+        self._client = None
+        self._session = None
         self.device = plugin.device
         self.handler = handler
         Logger.__init__(self)
+
+        model = self.client.model
+        if model.is_unknown:
+            self.logger.warning("Unknown Trezor model: %s", model)
 
         self.msg = None
         self.creating_wallet = False
@@ -60,9 +73,46 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
         self.used()
 
+    @property
+    def client(self) -> TrezorClient:
+        if self._client is None:
+            self._client = get_client(self.app, self.transport)
+        return self._client
+
+    def is_paired(self) -> bool:
+        return self.client.pairing.is_paired()
+
+    def pair_if_needed(self) -> None:
+        if self.is_paired():
+            return
+        assert self.handler is not None, "No UI handler for pairing"
+        pairing = self.client.pairing
+        with self.client:
+            try:
+                method = CodeEntry(pairing)
+                code = self.handler.get_word(_("Enter 6-digit pairing code:"))
+                method.send_code(code)
+                assert pairing.state is ControllerLifecycle.PAIRING_COMPLETED
+                pairing.finish()
+            except Exception:
+                self._client = None
+                raise
+
+    @property
+    def session(self):
+        if self._session is None:
+            assert self.handler is not None, "No UI handler for session"
+            self.pair_if_needed()
+            with self.client.get_session(
+                    passphrase=PassphraseSetting.STANDARD_WALLET) as session:
+                self._session = session
+        return self._session
+
     def run_flow(self, message=None, creating_wallet=False):
         if self.in_flow:
             raise RuntimeError("Overlapping call to run_flow")
+
+        self.pair_if_needed()
 
         self.in_flow = True
         self.msg = message
@@ -95,21 +145,32 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
     @property
     def features(self):
+        assert self.is_paired(), "No features before pairing"
         return self.client.features
 
     def __str__(self):
+        if not self.is_paired():
+            return f"{self.device} (unpaired)"
         return "%s/%s" % (self.label(), self.features.device_id)
 
     def label(self):
+        if not self.is_paired():
+            return None
         return self.features.label
 
     def get_soft_device_id(self):
+        if not self.is_paired():
+            return None
         return self.features.device_id
 
     def is_initialized(self):
+        if not self.is_paired():
+            return None
         return self.features.initialized
 
     def is_pairable(self):
+        if not self.is_paired():
+            return True
         return not self.features.bootloader_mode
 
     @runs_in_hwd_thread
@@ -118,8 +179,11 @@ class TrezorClientBase(HardwareClientBase, Logger):
             return True
 
         try:
-            self.client.init_device()
-        except BaseException:
+            if not self.is_paired():
+                return True
+            self.client.ping(message="")
+        except Exception as e:
+            self.logger.exception("Ping failed: %s", e)
             return False
         return True
 
@@ -143,7 +207,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
     def get_xpub(self, bip32_path, xtype, creating=False):
         address_n = parse_path(bip32_path)
         with self.run_flow(creating_wallet=creating):
-            node = trezorlib.btc.get_public_node(self.client, address_n).node
+            node = trezorlib.btc.get_public_node(self.session, address_n).node
         return BIP32Node(xtype=xtype,
                          eckey=ecc.ECPubkey(node.public_key),
                          chaincode=node.chain_code,
@@ -153,26 +217,28 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
     @runs_in_hwd_thread
     def toggle_passphrase(self):
+        self.pair_if_needed()
         if self.features.passphrase_protection:
             msg = _("Confirm on your {} device to disable passphrases")
         else:
             msg = _("Confirm on your {} device to enable passphrases")
         enabled = not self.features.passphrase_protection
         with self.run_flow(msg):
-            trezorlib.device.apply_settings(self.client, use_passphrase=enabled)
+            trezorlib.device.apply_settings(self.session, use_passphrase=enabled)
 
     @runs_in_hwd_thread
     def change_label(self, label):
         with self.run_flow(_("Confirm the new label on your {} device")):
-            trezorlib.device.apply_settings(self.client, label=label)
+            trezorlib.device.apply_settings(self.session, label=label)
 
     @runs_in_hwd_thread
     def change_homescreen(self, homescreen):
         with self.run_flow(_("Confirm on your {} device to change your home screen")):
-            trezorlib.device.apply_settings(self.client, homescreen=homescreen)
+            trezorlib.device.apply_settings(self.session, homescreen=homescreen)
 
     @runs_in_hwd_thread
     def set_pin(self, remove):
+        self.pair_if_needed()
         if remove:
             msg = _("Confirm on your {} device to disable PIN protection")
         elif self.features.pin_protection:
@@ -180,14 +246,17 @@ class TrezorClientBase(HardwareClientBase, Logger):
         else:
             msg = _("Confirm on your {} device to set a PIN")
         with self.run_flow(msg):
-            trezorlib.device.change_pin(self.client, remove)
+            trezorlib.device.change_pin(self.session, remove)
 
     @runs_in_hwd_thread
     def clear_session(self):
         '''Clear the session to force pin (and passphrase if enabled)
         re-entry.  Does not leak exceptions.'''
+        if not self.is_paired():
+            return
         self.logger.info(f"clear session: {self}")
         self.prevent_timeouts()
+        self._session = None
         try:
             self.client.clear_session()
         except BaseException as e:
@@ -215,7 +284,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
     def get_trezor_model(self):
         """Return the stable internal model identifier used by trezorlib."""
-        return trezorlib.models.detect(self.features).internal_name
+        return self.client.model.internal_name
 
     def device_model_name(self):
         model = self.get_trezor_model()
@@ -225,6 +294,10 @@ class TrezorClientBase(HardwareClientBase, Logger):
             return "Trezor T"
         elif model in ("T2B1", "T3B1"):
             return "Trezor Safe 3"
+        elif model == "T3T1":
+            return "Trezor Safe 5"
+        elif model == "T3W1":
+            return "Trezor Safe 7"
         return None
 
     @runs_in_hwd_thread
@@ -233,7 +306,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
         address_n = parse_path(address_str)
         with self.run_flow():
             return trezorlib.btc.get_address(
-                self.client,
+                self.session,
                 coin_name,
                 address_n,
                 show_display=True,
@@ -246,7 +319,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
         address_n = parse_path(address_str)
         with self.run_flow():
             return trezorlib.btc.sign_message(
-                self.client,
+                self.session,
                 coin_name,
                 address_n,
                 message)
@@ -256,7 +329,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
         input_callback = self.mnemonic_callback(recovery_type)
         with self.run_flow():
             return trezorlib.device.recover(
-                self.client,
+                self.session,
                 *args,
                 input_callback=input_callback,
                 type=recovery_type,
@@ -267,24 +340,25 @@ class TrezorClientBase(HardwareClientBase, Logger):
     @runs_in_hwd_thread
     def sign_tx(self, *args, **kwargs):
         with self.run_flow():
-            return trezorlib.btc.sign_tx(self.client, *args, **kwargs)
+            return trezorlib.btc.sign_tx(self.session, *args, **kwargs)
 
     @runs_in_hwd_thread
     def reset_device(self, *args, **kwargs):
         with self.run_flow():
-            return trezorlib.device.reset(self.client, *args, **kwargs)
+            return trezorlib.device.reset(self.session, *args, **kwargs)
 
     @runs_in_hwd_thread
     def wipe_device(self, *args, **kwargs):
         with self.run_flow():
-            return trezorlib.device.wipe(self.client, *args, **kwargs)
+            return trezorlib.device.wipe(self.session, *args, **kwargs)
 
     # ========= UI methods ==========
 
     def button_request(self, request):
         code = request.code if isinstance(request, ButtonRequest) else request
         message = self.msg or MESSAGES.get(code) or MESSAGES['default']
-        self.handler.show_message(message.format(self.device), self.client.cancel)
+        on_cancel = self.client.cancel if self.client.model in CANCEL_SUPPORTED else None
+        self.handler.show_message(message.format(self.device), on_cancel)
 
     def get_pin(self, code=None):
         show_strength = True
@@ -315,7 +389,7 @@ class TrezorClientBase(HardwareClientBase, Logger):
 
         self.handler.passphrase_on_device = available_on_device
         passphrase = self.handler.get_passphrase(msg, self.creating_wallet)
-        if passphrase is PASSPHRASE_ON_DEVICE:
+        if passphrase is PassphraseSetting.ON_DEVICE:
             return passphrase
         if passphrase is None:
             raise Cancelled

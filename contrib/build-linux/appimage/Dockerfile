@@ -55,9 +55,9 @@ RUN apt-get -o Acquire::Retries=3 update -q && \
     apt-get autoremove -y && \
     apt-get clean
 
-# Python 3.8 requires glibc 2.27, provided by Ubuntu 18.04.
-ENV PYTHON_VERSION=3.8.20 \
-    PY_SHA=6fb89a7124201c61125c0ab4cf7f6894df339a40c02833bfd28ab4d7691fafb4 \
+# Python 3.10 remains compatible with the Ubuntu 18.04 glibc baseline.
+ENV PYTHON_VERSION=3.10.11 \
+    PY_SHA=3c3bc3048303721c904a03eb8326b631e921f11cc3be2988456a42f115daf04c \
     LIBSECP_VERSION=dbd41db16a0e91b2566820898a3ab2d7dad4fe00 \
     APPDIR=/var/build/appimage/electrum-firo.AppDir \
     PYTHON_FTP=https://www.python.org/ftp/python

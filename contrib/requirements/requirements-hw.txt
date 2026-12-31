@@ -1,5 +1,5 @@
 hidapi
-trezor[hidapi]>=0.13.10,<0.14
+trezor[hidapi]>=0.20.1,<0.21
 typing-extensions>=4.0.0
 safet>=0.1.5
 keepkey>=6.3.1

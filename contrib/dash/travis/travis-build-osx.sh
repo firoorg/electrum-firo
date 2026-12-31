@@ -1,10 +1,10 @@
 #!/bin/bash
 set -ev
 
-export MACOSX_DEPLOYMENT_TARGET=10.13
+export MACOSX_DEPLOYMENT_TARGET=11.0
 
-export PY37BINDIR=/Library/Frameworks/Python.framework/Versions/3.7/bin/
-export PATH=$PATH:$PY37BINDIR
+export PYTHON_BINDIR=/Library/Frameworks/Python.framework/Versions/3.10/bin/
+export PATH=$PATH:$PYTHON_BINDIR
 source ./contrib/dash/travis/electrum_dash_version_env.sh;
 echo osx build version is $DASH_ELECTRUM_VERSION
 
@@ -26,9 +26,9 @@ cd electrum-firo
 $PIP_CMD install --no-dependencies --no-warn-script-location -I \
     -r contrib/deterministic-build/requirements.txt
 $PIP_CMD install --no-dependencies --no-warn-script-location -I \
-    -r contrib/deterministic-build/requirements-hw.txt
-$PIP_CMD install --no-dependencies --no-warn-script-location -I \
     -r contrib/deterministic-build/requirements-binaries-mac.txt
+$PIP_CMD install --no-dependencies --no-warn-script-location -I \
+    -r contrib/deterministic-build/requirements-hw.txt
 $PIP_CMD install --no-dependencies --no-warn-script-location -I x11_hash>=1.4
 
 $PIP_CMD install --no-dependencies --no-warn-script-location -I \

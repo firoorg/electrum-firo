@@ -1,6 +1,7 @@
 # -*- mode: python -*-
 import os
 import os.path
+import platform
 import sys
 from PyInstaller.utils.hooks import (collect_data_files, collect_submodules,
                                      collect_dynamic_libs, copy_metadata)
@@ -27,7 +28,8 @@ hiddenimports += collect_submodules('websocket')
 
 # safetlib imports PyQt5.Qt.  We use a local updated copy of pinmatrix.py until they
 # release a new version that includes https://github.com/archos-safe-t/python-safet/commit/b1eab3dba4c04fdfc1fcf17b66662c28c5f2380e
-hiddenimports.remove('safetlib.qt.pinmatrix')
+if 'safetlib.qt.pinmatrix' in hiddenimports:
+    hiddenimports.remove('safetlib.qt.pinmatrix')
 
 hiddenimports += [
     'electrum_firo',
@@ -123,6 +125,9 @@ excludes += [
     'PyQt5.QtWebProcess',
     'PyQt5.QtWinExtras',
 ]
+
+if platform.machine() == 'arm64':
+    excludes.append('bls_py.fields_t_c')
 
 a = Analysis(['electrum-firo'],
              hiddenimports=hiddenimports,
