@@ -1,6 +1,7 @@
 # -*- mode: python -*-
 import os
 import os.path
+import platform
 import sys
 from PyInstaller.utils.hooks import (collect_data_files, collect_submodules,
                                      collect_dynamic_libs, copy_metadata)
@@ -124,6 +125,9 @@ excludes += [
     'PyQt5.QtWebProcess',
     'PyQt5.QtWinExtras',
 ]
+
+if platform.machine() == 'arm64':
+    excludes.append('bls_py.fields_t_c')
 
 a = Analysis(['electrum-firo'],
              hiddenimports=hiddenimports,
